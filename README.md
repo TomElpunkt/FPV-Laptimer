@@ -1,0 +1,97 @@
+# RaceTimer – FPV-Rundenzeiten mit dem ESP32-C5
+
+Ein Rundentimer für FPV-Rennen, der komplett im Browser läuft. Ein ESP32-C5 mit
+[C5MK-Firmware](https://github.com/LouisHitchcock/FPVGateC5MK) hängt per USB am
+Laptop und misst die Signalstärke von bis zu vier Quads. Die Durchflug-Erkennung,
+die Rundenzählung und die Oberfläche laufen im Browser. Internet braucht es nur
+für die optionale Anbindung an einen Race Manager.
+
+*powered by [FPVGate](https://fpvgate.xyz)* – ein Fork von FPVGate C5MK von Louis Hitchcock.
+
+## Funktionen
+
+- Training (Runden ohne Ende) und Rennen (3-2-1-GO, Holeshot, Runden bis zum Sieg) für 1–4 Piloten
+- Live-Rangliste mit aktueller, letzter und bester Runde und Abstand, dazu Sprachansage der Rundenzeiten
+- Rundenkorrektur im Ergebnis: falschen Durchflug entfernen oder verpasste Runde teilen
+- Der letzte Lauf wird gesichert und übersteht so auch einen Neustart des Browsers
+- Ergebnis als CSV (mit Holeshot)
+- RSSI-Graph und einstellbare Schwellen, „Quad suchen“ findet den Kanal
+- Pilotenliste zum Ziehen auf die Kanäle, Import und Export als JSON
+- Anbindung an den FPVOOE Race Manager (Timing API v1): Heat abholen, Ergebnis melden
+- Deutsch und Englisch
+- **Eigenes Aussehen:** Beim ersten Start legt ihr Community-Name, Profilbild und
+  Hintergrundfarbe fest. Ändern geht jederzeit mit einem Klick auf das Bild oben links.
+
+## Download und Start
+
+Unter **[Releases](../../releases)** gibt es zwei Pakete:
+
+| Paket | Für | Starten |
+|---|---|---|
+| `RaceTimer-Windows-….zip` | Windows 10/11 mit Edge oder Chrome | `Start-Timer.bat` doppelklicken |
+| `RaceTimer-macOS-….zip` | macOS mit Chrome oder Edge | `Start-Timer.command` doppelklicken |
+
+1. ZIP entpacken und den ESP32-C5 per USB-Datenkabel anstecken.
+2. Den Starter doppelklicken. Ein kleines Fenster mit dem lokalen Webserver geht auf,
+   und der Timer öffnet sich unter `http://localhost:8765/timer/`.
+3. Beim ersten Mal Name, Bild und Farbe eurer Community wählen.
+4. „Empfänger verbinden“ drücken und den C5 auswählen.
+
+Safari kann nicht mit USB-Geräten reden, deshalb braucht es Chrome oder Edge.
+Mehr Details und Hilfe bei Windows-SmartScreen oder macOS-Gatekeeper stehen in [LIESMICH.txt](LIESMICH.txt).
+
+### Ohne Hardware ausprobieren
+
+`Start-Simulator.bat` bzw. `Start-Simulator.command` startet den Timer mit einem
+simulierten Empfänger (vier virtuelle Quads) und einem simulierten Race Manager
+unter `http://localhost:8766/timer/?sim`.
+
+## Race Manager
+
+Im Setup unter „Race Manager“ den Zugangs-Token des Zeitnahme-Providers eintragen.
+Der Token bleibt im Browser dieses Rechners und gehört nie in ein Repository.
+Voreingestellt ist das FPVOOE-Testsystem. Die Server-Adresse lässt sich unter
+„Server-Adresse“ ändern. Der Race Manager akzeptiert nur Anfragen von
+`http://localhost:8765` und `http://localhost:8766`, nicht von `127.0.0.1`.
+
+## Aufbau
+
+```
+web/timer/index.html     Oberfläche, Ablauf, CSS
+web/timer/i18n.js        alle Texte (DE/EN)
+web/timer/brand.js       Community-Aussehen (Name, Bild, Farbe)
+web/timer/racemanager.js Race-Manager-Anbindung (Timing API v1)
+web/laps.js              Durchflug-Erkennung und Rundenzählung
+web/c5mk-link.js         USB-Verbindung zum C5 (Web Serial)
+web/dev/                 Simulatoren für C5 und Race Manager
+Start-Timer.ps1/.bat     Windows: lokaler Webserver (PowerShell)
+mac/server.pl            macOS: lokaler Webserver (Perl)
+scripts/package.sh       baut die beiden ZIPs nach dist/
+```
+
+Ändern geht ohne Build-Schritt: Datei bearbeiten und im Timer F5 drücken.
+
+## Pakete bauen
+
+```bash
+scripts/package.sh 1.0.0
+```
+
+legt `dist/RaceTimer-Windows-1.0.0.zip` und `dist/RaceTimer-macOS-1.0.0.zip` an.
+Auf GitHub erledigt das der Workflow `.github/workflows/release.yml`: Ein Tag wie
+`v1.0.0` pushen, dann hängen beide ZIPs am Release.
+
+## Lizenz
+
+CC BY-NC-SA 4.0 (nicht-kommerziell, Weitergabe unter gleichen Bedingungen), siehe
+[LICENSE.txt](LICENSE.txt). Basiert auf FPVGate C5MK von Louis Hitchcock. Der Hinweis
+„powered by FPVGate“ bleibt in der Oberfläche stehen. Schriften: IBM Plex, SIL Open
+Font License (`web/assets/OFL.txt`).
+
+---
+
+**English:** RaceTimer is a browser-based FPV lap timer for an ESP32-C5 running the
+C5MK firmware over USB (Web Serial). Download the Windows or macOS ZIP from Releases,
+run `Start-Timer.bat` / `Start-Timer.command`, and set your community name, picture
+and colour on first start. Switch the UI to English with the EN button. Licence:
+CC BY-NC-SA 4.0, based on FPVGate C5MK by Louis Hitchcock.

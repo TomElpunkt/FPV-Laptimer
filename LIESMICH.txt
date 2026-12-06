@@ -1,0 +1,81 @@
+RaceTimer – FPV-Rundenzeiten für Windows und macOS
+==================================================
+
+Starten unter Windows
+---------------------
+1. ESP32-C5 (C5MK-Firmware) per USB-Datenkabel anstecken.
+2. Doppelklick auf "Start-Timer.bat".
+   Ein schwarzes Fenster geht auf (der kleine lokale Webserver) und der Timer
+   öffnet sich in Edge oder Chrome als eigenes Fenster.
+3. "Empfänger verbinden" drücken und den C5 auswählen.
+
+Das schwarze Fenster offen lassen, solange du den Timer benutzt.
+Zum Beenden einfach beide Fenster schließen.
+
+Es wird kein Internet gebraucht. Der Server läuft nur auf diesem Laptop
+(http://localhost:8765) und ist von außen nicht erreichbar.
+
+Starten unter macOS
+-------------------
+Voraussetzung: Google Chrome oder Microsoft Edge (Safari kann nicht mit
+USB-Geräten reden).
+1. ESP32-C5 anstecken.
+2. Doppelklick auf "Start-Timer.command".
+   Ein Terminal-Fenster geht auf und der Timer öffnet sich in Chrome/Edge.
+   Terminal-Fenster offen lassen, solange der Timer läuft.
+
+Beim ersten Mal blockt macOS die Datei ("kann nicht geöffnet werden, da sie
+von einem nicht verifizierten Entwickler stammt"):
+  - Rechtsklick auf "Start-Timer.command" -> "Öffnen" -> "Öffnen", oder
+  - Systemeinstellungen -> Datenschutz & Sicherheit -> ganz unten "Trotzdem öffnen".
+Klappt beides nicht: Terminal öffnen, "bash " tippen (mit Leerzeichen),
+die Datei ins Terminal ziehen und Enter drücken.
+
+Beim ersten Start
+-----------------
+Ein Willkommensfenster fragt nach Community-Name, Profilbild und
+Hintergrundfarbe. Das wird nur auf diesem Computer gespeichert. Ändern geht
+jederzeit mit einem Klick auf das Bild oben links. Der Simulator merkt sich
+seine eigenen Einstellungen, fragt also beim ersten Mal ebenfalls.
+
+Ohne Hardware testen
+--------------------
+"Start-Simulator.bat" (Windows) bzw. "Start-Simulator.command" (Mac) startet den Timer mit einem simulierten Empfänger:
+vier Quads fliegen virtuell durchs Gate. Praktisch, um die Oberfläche zu
+ändern und auszuprobieren. Die Einstellungen des Simulators sind getrennt
+vom echten Timer.
+
+Im Simulator antwortet auch ein simulierter Race Manager (Setup -> Race
+Manager -> verbinden, Token beliebig). Der Token steuert den Race Director:
+  enthält "bad"    -> Token ungültig
+  enthält "reject" -> erste Meldung je Heat wird abgelehnt, die zweite übernommen
+  enthält "refly"  -> erste Meldung je Heat: "Erneut fliegen"
+  sonst            -> nach 4 Sekunden "Fertig", der nächste Heat kommt
+
+Race Manager (echt)
+-------------------
+Server-Adresse ist voreingestellt auf Jakobs Testsystem
+https://test-racemanager.fpvooe.com/api/timing/v1 (im Setup unter
+"Server-Adresse" änderbar). Den Token bekommst du im Race Manager unter
+"Zeitnahme-Provider". Der Timer muss unter http://localhost:8765 laufen
+(nicht 127.0.0.1), sonst lehnt der Race Manager den Zugriff ab.
+
+Oberfläche anpassen
+-------------------
+  web\timer\index.html   Aufbau, Design (CSS) und Ablauf des Timers
+  web\timer\i18n.js      alle Texte, Deutsch und Englisch
+  web\timer\brand.js     Community-Aussehen (Name, Bild, Farbe)
+Nach einer Änderung im Browser F5 drücken.
+
+Falls Windows meckert
+---------------------
+- SmartScreen / "Windows hat den PC geschützt": "Weitere Informationen" ->
+  "Trotzdem ausführen".
+- Sprachansage: Es werden die auf Windows installierten Stimmen benutzt
+  (z. B. "Microsoft Katja" bzw. "Hedda"). Fehlt eine deutsche Stimme:
+  Einstellungen -> Zeit und Sprache -> Sprache -> Deutsch -> Sprachpaket/Sprache.
+
+Lizenz
+------
+Basiert auf FPVGate C5MK von Louis Hitchcock, CC BY-NC-SA 4.0 (siehe
+LICENSE.txt): nicht-kommerziell, Änderungen unter derselben Lizenz.

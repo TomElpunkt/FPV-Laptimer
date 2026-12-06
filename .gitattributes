@@ -1,0 +1,9 @@
+# Windows-Starter brauchen CRLF, macOS-Starter und Perl/Shell LF –
+# egal, auf welchem System ausgecheckt wird.
+*.bat      text eol=crlf
+*.ps1      text eol=crlf
+*.command  text eol=lf
+*.sh       text eol=lf
+*.pl       text eol=lf
+*.png      binary
+*.woff2    binary

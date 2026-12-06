@@ -1,0 +1,110 @@
+# FPVGate Lap Timer - offline starter for Windows.
+# Serves the "web" folder on http://localhost (this computer only, no internet
+# needed) and opens the timer in Edge or Chrome. Web Serial (USB) needs
+# localhost or https, so double-clicking the HTML file alone isn't enough.
+# Stop: close this window.
+param(
+  [int]$Port = 8765,
+  [switch]$Sim          # simulated receiver for GUI work without hardware
+)
+
+$ErrorActionPreference = 'Stop'
+$root = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'web'))
+$url = "http://localhost:$Port/timer/" + $(if ($Sim) { '?sim' } else { '' })
+
+$types = @{
+  '.html' = 'text/html; charset=utf-8'; '.js' = 'text/javascript; charset=utf-8'; '.mjs' = 'text/javascript; charset=utf-8'
+  '.css' = 'text/css; charset=utf-8'; '.json' = 'application/json'; '.svg' = 'image/svg+xml'; '.png' = 'image/png'
+  '.ico' = 'image/x-icon'; '.woff2' = 'font/woff2'; '.txt' = 'text/plain; charset=utf-8'; '.xml' = 'text/xml'
+}
+
+function Open-Timer {
+  # An app window in Edge or Chrome (no tabs, no address bar); else the default browser.
+  foreach ($b in @('msedge', 'chrome')) {
+    try { Start-Process $b -ArgumentList "--app=$url"; return } catch { }
+  }
+  Start-Process $url
+}
+
+function Send-Response($stream, [int]$code, [string]$status, [string]$type, [byte[]]$body, [string]$extra = '') {
+  $head = "HTTP/1.1 $code $status`r`nContent-Type: $type`r`nContent-Length: $($body.Length)`r`nCache-Control: no-cache`r`nConnection: close`r`n$extra`r`n"
+  $h = [System.Text.Encoding]::ASCII.GetBytes($head)
+  $stream.Write($h, 0, $h.Length)
+  if ($body.Length) { $stream.Write($body, 0, $body.Length) }
+}
+
+$listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $Port)
+try { $listener.Start() }
+catch {
+  Write-Host "Port $Port ist belegt - der Timer laeuft vermutlich schon. Oeffne ihn nur."
+  Open-Timer
+  Start-Sleep -Seconds 3
+  exit
+}
+
+Write-Host ''
+Write-Host '  FPVGate Lap Timer laeuft (offline).'
+Write-Host "  Adresse: $url"
+Write-Host '  Zum Beenden dieses Fenster schliessen.'
+Write-Host ''
+Open-Timer
+
+function Handle-Client($client) {
+  try {
+    $client.ReceiveTimeout = 3000
+    $stream = $client.GetStream()
+    $reader = New-Object System.IO.StreamReader($stream, [System.Text.Encoding]::ASCII, $false, 4096, $true)
+    $line = $reader.ReadLine()
+    while ($true) { $hdr = $reader.ReadLine(); if ($null -eq $hdr -or $hdr -eq '') { break } }
+    if (-not $line) { return }
+
+    $parts = $line.Split(' ')
+    $method = $parts[0]
+    $target = $parts[1]
+    $path = [System.Uri]::UnescapeDataString(($target -split '\?')[0])
+    $query = if ($target.Contains('?')) { $target.Substring($target.IndexOf('?')) } else { '' }
+    if ($method -ne 'GET' -and $method -ne 'HEAD') {
+      Send-Response $stream 405 'Method Not Allowed' 'text/plain' ([byte[]]@()); return
+    }
+
+    $rel = $path.TrimStart('/').Replace('/', '\')
+    $full = if ($rel) { [System.IO.Path]::GetFullPath((Join-Path $root $rel)) } else { $root }
+    if (-not $full.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase)) {
+      Send-Response $stream 403 'Forbidden' 'text/plain' ([byte[]]@()); return
+    }
+    if (Test-Path -LiteralPath $full -PathType Container) {
+      if (-not $path.EndsWith('/')) {
+        # /timer -> /timer/ so the page's relative imports resolve
+        Send-Response $stream 301 'Moved Permanently' 'text/plain' ([byte[]]@()) "Location: $path/$query`r`n"; return
+      }
+      $full = Join-Path $full 'index.html'
+    }
+    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) {
+      Send-Response $stream 404 'Not Found' 'text/plain; charset=utf-8' ([System.Text.Encoding]::UTF8.GetBytes('Nicht gefunden')); return
+    }
+
+    $ext = [System.IO.Path]::GetExtension($full).ToLowerInvariant()
+    $type = if ($types.ContainsKey($ext)) { $types[$ext] } else { 'application/octet-stream' }
+    $body = if ($method -eq 'HEAD') { [byte[]]@() } else { [System.IO.File]::ReadAllBytes($full) }
+    Send-Response $stream 200 'OK' $type $body
+  }
+  catch { }
+  finally { $client.Close() }
+}
+
+# Browsers open spare connections that send nothing for a while. Accept
+# everything, and serve each connection only once its request has arrived,
+# so an idle one never holds up the others.
+$waiting = New-Object System.Collections.ArrayList
+while ($true) {
+  while ($listener.Pending()) {
+    [void]$waiting.Add([pscustomobject]@{ Client = $listener.AcceptTcpClient(); Since = [DateTime]::UtcNow })
+  }
+  foreach ($w in @($waiting)) {
+    $ready = $false
+    try { $ready = $w.Client.Available -gt 0 } catch { }
+    if ($ready) { [void]$waiting.Remove($w); Handle-Client $w.Client }
+    elseif (([DateTime]::UtcNow - $w.Since).TotalSeconds -gt 10) { [void]$waiting.Remove($w); $w.Client.Close() }
+  }
+  Start-Sleep -Milliseconds 5
+}

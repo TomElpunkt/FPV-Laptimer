@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<!-- FPVGate lap timer: a C5MK receiver on USB, a laptop, and nothing else. All
+     the timing happens in the page from the C5's readings (laps.js); the C5
+     just scans, as it does for the dashboard. Works offline: every file it
+     needs is local. Texts: i18n.js (German / English). -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<title>RaceTimer</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script src="brand.js"></script>
+<!-- Development: open with ?sim to use a simulated receiver (dev/fake-c5.js), no hardware needed. -->
+<script>if (/[?&]sim\b/.test(location.search)) document.write('<script src="../dev/fake-c5.js"><\/script><script src="../dev/fake-rm.js"><\/script>');</script>
+<link rel="stylesheet" href="../brand.css">
+<style>
+  :root {
+    --bg: #0b0d10; --panel: #14171c; --panel2: #1c2026; --panel3: #242930;
+    --line: #262b33; --line2: #353b45;
+    --text: #f2f4f7; --soft: #b4bac4; --muted: #7d8591;
+    --accent: #2f86ff; --accent-hover: #4a97ff;
+    --ok: #27c46f; --warn: #f0b429; --bad: #ff4d4f; --purple: #b36bff;
+    --race: "Bahnschrift", "IBM Plex Sans", "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+    --r: 6px; --r-lg: 10px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: #000; color: var(--text); font: 16px/1.45 var(--font-body, system-ui), sans-serif; }
+  /* page background behind the tiles: the community colour (--brand, brand.js) to black,
+     top left to bottom right */
+  body { min-height: 100vh; background: linear-gradient(135deg, var(--brand, #b82d1e) 0%, #000 100%) fixed; }
+  a { color: var(--soft); }
+  button, select, input { font: inherit; color: var(--text); }
+  button { cursor: pointer; border: 1px solid var(--line2); background: var(--panel2); border-radius: var(--r); padding: 10px 16px; min-height: 44px; font-weight: 600; }
+  button:hover:not(:disabled) { background: var(--panel3); border-color: #48505c; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+  button.big { width: 100%; font-size: 19px; min-height: 58px; letter-spacing: .02em; }
+  button.danger { background: #3a1416; border-color: #7a2328; color: #ffd0d2; }
+  button.danger:hover:not(:disabled) { background: #521a1e; border-color: #a32c33; }
+  button.ghost { background: transparent; }
+  select, input[type=text], input[type=password] { background: var(--panel2); border: 1px solid var(--line2); border-radius: var(--r); padding: 10px 12px; min-height: 44px; width: 100%; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* header */
+  header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 14px; padding: 10px 24px;
+    background: rgba(11,13,16,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  header .title { font: 700 17px var(--race); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+  header .title small { font-weight: 500; color: var(--muted); margin-left: 8px; letter-spacing: .04em; font-size: 13px; }
+  header .spacer { flex: 1; }
+  .brand-avatar { width: 38px; height: 38px; border-radius: 50%; flex: none; display: grid; place-items: center;
+    background: var(--brand) center / cover no-repeat; color: #fff; font: 700 15px var(--race); letter-spacing: .02em;
+    box-shadow: 0 0 0 2px var(--brand), 0 2px 10px rgba(0,0,0,.5); }
+  .brand-btn { display: flex; align-items: center; gap: 14px; min-height: 0; padding: 0; border: 0; background: transparent; font-weight: inherit; min-width: 0; }
+  .brand-btn:hover:not(:disabled) { background: transparent; }
+  .brand-btn:hover .brand-avatar { box-shadow: 0 0 0 2px #fff, 0 2px 10px rgba(0,0,0,.5); }
+  header .title.brand { text-transform: none; font-size: 19px; letter-spacing: .03em; overflow: hidden; text-overflow: ellipsis; }
+  header .title.brand b { color: color-mix(in srgb, var(--brand) 55%, #fff); font-weight: 700; }
+
+  /* ---- welcome dialog: community name, picture, colour ---- */
+  .modal { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; overflow: auto;
+    background: rgba(0,0,0,.55); backdrop-filter: blur(3px); }
+  .modal-card { position: relative; width: min(540px, 100%); display: grid; gap: 18px; box-shadow: 0 24px 80px rgba(0,0,0,.6); }
+  .modal-card h1 { font-size: 28px; margin: 0 90px 6px 0; }
+  .modal .lang { position: absolute; top: 20px; right: 20px; }
+  .brand-preview { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: var(--r);
+    background: linear-gradient(135deg, var(--brand) 0%, #000 100%); }
+  .brand-preview .brand-avatar { width: 64px; height: 64px; font-size: 24px; }
+  .brand-preview .title { font: 700 22px var(--race); letter-spacing: .03em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .brand-preview .title b { color: color-mix(in srgb, var(--brand) 55%, #fff); }
+  .fld .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .swatches button { width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.15); }
+  .swatches button.on { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+  .swatches label { display: flex; align-items: center; gap: 8px; margin-left: 6px; color: var(--soft); font-size: 14px; }
+  .swatches input[type=color] { width: 46px; height: 36px; padding: 2px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--panel2); cursor: pointer; }
+  .modal .row-btns { justify-content: flex-end; }
+  .modal .row-btns > button { flex: 0 0 auto; min-width: 140px; }
+  .desktop-links { display: flex; gap: 18px; font-size: 14px; }
+  .desktop-links a { color: var(--muted); text-decoration: none; }
+  .desktop-links a:hover { color: var(--text); }
+  .conn { display: flex; align-items: center; gap: 8px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #555c66; }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 10px rgba(39,196,111,.7); }
+  .dot.busy { background: var(--warn); }
+  #connText { color: var(--soft); font-size: 13px; white-space: nowrap; }
+  .lang { display: flex; border: 1px solid var(--line2); border-radius: var(--r); overflow: hidden; }
+  .lang button { min-height: 30px; padding: 3px 10px; border: 0; border-radius: 0; background: transparent; color: var(--muted); font-size: 13px; }
+  .lang button.on { background: var(--panel3); color: var(--text); }
+
+  /* no width cap: the tiles use the whole window, also in full screen */
+  main { margin: 0 auto; padding: 20px clamp(24px, 2vw, 48px) 32px; }
+  section.screen { display: grid; gap: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 22px; min-width: 0; }
+  h1 { font: 700 34px/1.1 var(--race); letter-spacing: .01em; margin: 0 0 8px; }
+  h2 { font: 700 12px var(--race); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+  p { margin: 0; color: var(--soft); }
+  .muted { color: var(--muted); font-size: 14px; }
+  .notice { border-radius: var(--r); padding: 12px 14px; font-size: 15px; background: #2a2314; border: 1px solid #6a5420; color: #f7dfa6; }
+  .notice.err { background: #2c1416; border-color: #7a2328; color: #ffc2c4; }
+  .notice:empty { display: none; }
+
+  /* ---- connect ---- */
+  #scrConnect { max-width: 620px; margin: 6vh auto 0; }
+  .hero { text-align: center; padding: 36px 32px 30px; }
+  .hero .logo { width: 64px; height: 64px; filter: invert(1); margin-bottom: 12px; }
+  .hero h1 { font-size: 46px; text-transform: uppercase; letter-spacing: .08em; font-style: italic; }
+  .hero h1 span { color: var(--accent); }
+  .hero .lead { font-size: 17px; max-width: 460px; margin: 0 auto; }
+  .steps { list-style: none; padding: 0; margin: 26px 0; display: grid; gap: 10px; text-align: left; }
+  .steps li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: center; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel2); color: var(--soft); }
+  .steps .n { width: 30px; height: 30px; display: grid; place-items: center; font: 700 16px var(--race); color: #fff; background: var(--accent); transform: skewX(-10deg); border-radius: 3px; }
+  .offline { margin-top: 16px; font-size: 13px; color: var(--muted); }
+  .offline::before { content: "● "; color: var(--ok); }
+
+  /* ---- setup ---- */
+  .desktop-intro h1 { font-size: 30px; }
+  .pilot { display: grid; grid-template-columns: 6px minmax(120px, 1fr) minmax(230px, 1.5fr); gap: 10px 14px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
+  .pilot:first-of-type { border-top: 0; padding-top: 0; }
+  .pilot .sw { width: 6px; align-self: stretch; border-radius: 3px; grid-row: span 2; }
+  .pilot .row2 { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .pilot .row3 { grid-column: 2 / -1; display: flex; align-items: center; gap: 10px; }
+  .pilot .remove { min-height: 40px; min-width: 40px; padding: 0; font-size: 20px; line-height: 1; }
+  .pilot input[type=text] { font-weight: 600; }
+  .meter { flex: 1; height: 8px; border-radius: 4px; background: #232830; position: relative; }
+  .meter i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; width: 0; transition: width .05s linear; }
+  .meter b { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #c9ced6; border-radius: 1px; }
+  .seen { font-size: 13px; color: var(--muted); min-width: 150px; text-align: right; }
+  .seen.hit { color: var(--ok); font-weight: 700; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; background: var(--panel2); border: 1px solid var(--line2); border-radius: var(--r); padding: 4px; }
+  .seg button { border: 0; background: transparent; min-height: 42px; padding: 6px; color: var(--soft); }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .stepper { display: flex; align-items: center; gap: 12px; }
+  .stepper button { width: 44px; padding: 0; font-size: 22px; }
+  .stepper output { font: 700 26px var(--race); min-width: 64px; text-align: center; white-space: nowrap; }
+  .opts { display: grid; gap: 18px; }
+  .opts label.check { display: flex; align-items: center; gap: 10px; color: var(--soft); }
+  .opts input[type=checkbox], #advanced input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); }
+  .setup-settings { display: grid; gap: 16px; min-width: 0; }
+  /* start: always on top of the right-hand column, green; race mode red, practice blue */
+  #btnStart { font: 700 22px var(--race); text-transform: uppercase; letter-spacing: .12em; min-height: 64px;
+    background: #1f9d57; border-color: #1f9d57; color: #fff; box-shadow: 0 4px 18px rgba(31,157,87,.35); }
+  #btnStart:hover:not(:disabled) { background: #24b565; border-color: #24b565; }
+  #segMode button[data-v=race].on { background: #d9352a; }
+
+  /* ---- RSSI graph card (setup and running) ---- */
+  details summary { cursor: pointer; min-height: 40px; padding: 10px 0; color: var(--soft); }
+  .thresholds { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; min-width: 0; border: 0; padding: 0; }
+  .thresholds legend { color: var(--soft); }
+  .thresholds label { font-size: 14px; color: var(--muted); }
+  input[type=number] { width: 100%; min-height: 44px; margin-top: 4px; padding: 8px; border-radius: var(--r); border: 1px solid var(--line2); background: var(--panel2); }
+  .signal-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 14px; margin-top: 12px; }
+  .signal-head output { color: var(--soft); font-family: var(--mono); }
+  .signal-chart { position: relative; margin-top: 6px; }
+  .signal-plot { display: block; width: 100%; height: 240px; }
+  .signal-handle { display: none; position: absolute; z-index: 1; transform: translateY(-50%); min-height: 40px; min-width: 96px; padding: 6px 12px; border-radius: 20px; font-size: 14px; font-weight: 700; touch-action: none; user-select: none; cursor: ns-resize; }
+  .signal-handle[data-key=enterDb] { left: 32px; color: #f7dfa6; border-color: var(--warn); background: #33280f; }
+  .signal-handle[data-key=exitDb] { right: 8px; color: #c4f5da; border-color: var(--ok); background: #10301f; }
+  .signal-controls { display: none; }
+  body.tuning .signal-handle { display: block; }
+  body.tuning .signal-controls { display: grid; }
+  #scrRun #advanced { display: none; }
+  #advanced label.check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+  .signal-key { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); }
+  .signal-key .entry { color: var(--warn); } .signal-key .exit { color: var(--ok); }
+  .signal-card-head { display: flex; align-items: center; gap: 8px; }
+  #signalCard { padding: 10px 18px; }
+  #btnToggleGraph { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; border: 0; background: transparent; padding: 6px 0; font: 700 13px var(--race); letter-spacing: .12em; text-transform: uppercase; color: var(--soft); }
+  #signalToggleLabel { font: 500 13px var(--font-body, sans-serif); letter-spacing: 0; text-transform: none; color: var(--muted); }
+  #btnSignalHelp { flex: none; width: 36px; min-height: 36px; padding: 0; border-radius: 50%; }
+  .signal-help { margin: 12px 0; padding: 14px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--panel2); }
+  .signal-help p + p { margin-top: 10px; }
+  #signalBody { margin: 8px 0 10px; }
+  #signalPlots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 12px 24px; }
+
+  /* ---- running: the leaderboard ---- */
+  .runbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; }
+  .badge { justify-self: start; display: inline-flex; align-items: center; gap: 10px; font: 700 16px var(--race); letter-spacing: .12em; text-transform: uppercase;
+    padding: 8px 16px 8px 14px; background: var(--panel2); border-left: 4px solid var(--accent); transform: skewX(-10deg); }
+  .badge > * { transform: skewX(10deg); }
+  .badge .live { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 10px var(--bad); animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  #runClock { font: 700 44px/1 var(--race); font-variant-numeric: tabular-nums; letter-spacing: .02em; min-height: 44px; }
+  #btnStop { justify-self: end; min-width: 150px; font: 700 16px var(--race); letter-spacing: .14em; text-transform: uppercase; }
+  #btnStop.armed { background: var(--bad); border-color: var(--bad); color: #fff; letter-spacing: .04em; }
+
+  .board { --gap: 10px; --rowh: clamp(84px, calc((100vh - 215px) / var(--n) - var(--gap)), 150px);
+    position: relative; height: calc(var(--n) * (var(--rowh) + var(--gap)) - var(--gap)); }
+  .row { position: absolute; left: 0; right: 0; top: 0; height: var(--rowh);
+    transform: translateY(calc(var(--pos, 0) * (var(--rowh) + var(--gap)))); transition: transform .45s cubic-bezier(.2,.8,.2,1);
+    display: grid; grid-template-columns: calc(var(--rowh) * .78) minmax(150px, 1.25fr) minmax(170px, 1.35fr) repeat(3, minmax(92px, .7fr));
+    align-items: center; gap: 0 18px; padding-right: 22px; overflow: hidden;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--c) 16%, var(--panel)) 0%, var(--panel) 38%);
+    border: 1px solid var(--line); border-left: 0; border-radius: 0 var(--r-lg) var(--r-lg) 0; }
+  .row::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--c); }
+  .row .pos { align-self: stretch; display: grid; place-items: center; background: var(--c); clip-path: polygon(0 0, 100% 0, 82% 100%, 0 100%);
+    font: 800 calc(var(--rowh) * .46)/1 var(--race); color: #0b0d10; font-style: italic; padding-right: 10%; }
+  .row .who { min-width: 0; }
+  .row .name { font: 700 calc(min(var(--rowh) * .24, 30px)) /1.1 var(--race); text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .meta { display: flex; align-items: center; gap: 10px; margin-top: 4px; font-size: 14px; color: var(--soft); }
+  .row .ch { font: 700 12px var(--race); letter-spacing: .08em; padding: 2px 7px; border-radius: 3px; background: var(--panel3); color: var(--text); }
+  .row .lapno { font-weight: 600; }
+  .row .pips { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; max-width: 260px; }
+  .row .pips i { width: 16px; height: 6px; border-radius: 1px; background: #2c323b; transform: skewX(-20deg); }
+  .row .pips i.on { background: var(--c); }
+  .row .recent { display: flex; gap: 5px; margin-top: 7px; flex-wrap: nowrap; overflow: hidden; }
+  .chip { font: 600 12px var(--mono); padding: 1px 7px; border-radius: 3px; background: var(--panel3); color: var(--soft); white-space: nowrap; }
+  .chip.best { color: #c4f5da; background: #113322; }
+  .lbl { font: 700 11px var(--race); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; white-space: nowrap; }
+  .row .clock { font: 700 calc(var(--rowh) * .42)/1 var(--race); font-variant-numeric: tabular-nums; letter-spacing: .01em; white-space: nowrap; }
+  .row .clock small { display: block; font: 600 13px var(--font-body, sans-serif); color: var(--muted); letter-spacing: 0; margin-top: 4px; }
+  .row .stat b { display: block; font: 700 calc(min(var(--rowh) * .22, 28px))/1.1 var(--race); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .row .stat.best b { color: var(--ok); }
+  .row .stat.best b.fastest { color: var(--purple); }
+  .row .stat.gap b.leader { color: var(--warn); font-size: calc(min(var(--rowh) * .16, 20px)); letter-spacing: .08em; text-transform: uppercase; }
+  .row .meter { position: absolute; left: calc(var(--rowh) * .78 + 18px); right: 22px; bottom: 8px; height: 3px; background: #1f242b; }
+  .row .meter b { top: -3px; bottom: -3px; width: 2px; background: #5b636f; }
+  .row.finished .clock { color: var(--ok); }
+  .flag { display: inline-block; width: 18px; height: 12px; margin-right: 6px; vertical-align: -1px;
+    background: conic-gradient(#fff 25%, #111 0 50%, #fff 0 75%, #111 0) 0 0 / 6px 6px; }
+  .row.flash { animation: flash .7s ease-out; }
+  @keyframes flash { from { box-shadow: inset 0 0 0 2px var(--c), 0 0 28px color-mix(in srgb, var(--c) 55%, transparent); } to { box-shadow: none; } }
+
+  #countdown { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(6,7,9,.9);
+    font: 800 min(40vw, 260px)/1 var(--race); font-style: italic; color: #fff; }
+  #countdown.go { color: var(--ok); text-shadow: 0 0 60px rgba(39,196,111,.6); }
+  #countdown small { position: absolute; bottom: 6vh; left: 0; right: 0; text-align: center; font: 500 18px var(--font-body, sans-serif); font-style: normal; color: var(--muted); text-shadow: none; }
+
+  /* ---- results ---- */
+  #scrResults { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+  .results-side { display: grid; gap: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  td, th { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font: 700 11px var(--race); letter-spacing: .12em; text-transform: uppercase; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .summary td { font-size: 17px; }
+  .summary td.num { font: 700 18px var(--race); font-variant-numeric: tabular-nums; }
+  .summary .p { width: 46px; padding: 0; }
+  .summary .p span { display: grid; place-items: center; height: 38px; width: 40px; background: var(--c); color: #0b0d10; font: 800 20px var(--race); font-style: italic; clip-path: polygon(0 0, 100% 0, 82% 100%, 0 100%); }
+  .summary .nm { font: 700 18px var(--race); text-transform: uppercase; letter-spacing: .03em; }
+  .summary .nm small { font: 500 13px var(--font-body, sans-serif); color: var(--muted); text-transform: none; letter-spacing: 0; margin-left: 8px; }
+  .summary .fastest { color: var(--purple); }
+  .details { margin-top: 22px; }
+  .results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
+  .pilot-result h3 { font: 700 15px var(--race); text-transform: uppercase; letter-spacing: .05em; margin: 0 0 4px; color: var(--c); }
+  .pilot-result td { padding: 4px 6px; font-size: 14px; }
+  tr.best td { color: var(--ok); }
+  .row-btns { display: flex; gap: 10px; }
+
+  /* ---- lap corrections on the results ---- */
+  .res-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .res-head h2 { margin: 0; }
+  .res-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag { font: 700 11px var(--race); letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border-radius: 3px; background: #33280f; color: var(--warn); margin-left: 8px; vertical-align: 2px; }
+  .edit-hint { margin-bottom: 14px; }
+  .pilot-result td.act { width: 1%; white-space: nowrap; text-align: right; padding: 2px 0 2px 6px; }
+  .pilot-result td.act button { min-height: 30px; min-width: 30px; padding: 0 7px; font-size: 14px; margin-left: 4px; }
+  .pilot-result tr.hs td { color: var(--soft); }
+  .pilot-result tr.off td:not(.act) { text-decoration: line-through; color: var(--muted); }
+  .pilot-result tr.nc td:not(.act) { color: var(--muted); font-style: italic; }
+  .pilot-result tr.added td:first-child::after { content: " +"; color: var(--warn); font-weight: 700; }
+  .results-card.editing .results-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .row-btns > button { flex: 1; }
+
+  #scrSetup { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); align-items: stretch; }
+  .desktop-intro { grid-column: 1 / -1; }
+
+  /* ---- movable tiles (setup): grab the handle on top, drop into either column ---- */
+  .tile-col { display: grid; gap: 18px; align-content: start; min-width: 0; min-height: 120px; border-radius: var(--r-lg); }
+  .tile-col[data-col="0"] { grid-column: 1; grid-row: 2; }
+  .tile-col[data-col="1"] { grid-column: 2; grid-row: 2; }
+  .tile { position: relative; }
+  .grip { position: absolute; top: 3px; left: 50%; transform: translateX(-50%); width: 56px; height: 16px; border-radius: 8px;
+    cursor: grab; touch-action: none; display: grid; place-items: center; opacity: .55; }
+  .grip::before { content: ""; width: 28px; height: 6px;
+    background: radial-gradient(circle, var(--soft) 1.2px, transparent 1.6px) 0 0 / 7px 3px; }
+  .grip:hover { opacity: 1; background: var(--panel3); }
+  #scrRun .grip, #scrResults .grip { display: none; }
+  #scrSetup #signalCard { padding-top: 20px; }
+  .tile.dragging { box-shadow: 0 18px 50px rgba(0,0,0,.6); opacity: .95; pointer-events: none; }
+  .tile.dragging .grip { cursor: grabbing; }
+  .tile-ph { border: 2px dashed rgba(255,255,255,.45); border-radius: var(--r-lg); background: rgba(0,0,0,.2); }
+  body.tiles-dragging { cursor: grabbing; user-select: none; }
+  body.tiles-dragging .tile-col { outline: 1px dashed rgba(255,255,255,.18); outline-offset: 6px; }
+
+
+  /* ---- pilot roster ---- */
+  .roster { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .roster-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .roster-head h2 { margin: 0; }
+  .roster-tools { display: flex; gap: 6px; }
+  button.small { min-height: 32px; padding: 4px 10px; font-size: 13px; font-weight: 600; }
+  button.small.on { background: var(--panel3); border-color: var(--accent); }
+  #rosterHint { margin: 8px 0 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pchip { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px; border-radius: 999px; font-weight: 600;
+    background: var(--panel2); border: 1px solid var(--line2); cursor: grab; user-select: none; }
+  .pchip:hover { border-color: #56606d; }
+  .pchip.picked { border-color: var(--accent); background: #16305a; }
+  .pchip.used { opacity: .55; }
+  .pchip .on-ch { font: 700 11px var(--race); letter-spacing: .06em; padding: 1px 6px; border-radius: 3px; color: #0b0d10; }
+  .pchip .del { display: none; min-height: 0; width: 22px; height: 22px; padding: 0; border-radius: 50%; font-size: 14px; line-height: 1; }
+  .roster.editing .pchip .del { display: inline-grid; place-items: center; }
+  .roster.editing .pchip { cursor: default; }
+  .roster-add { display: flex; gap: 8px; margin-top: 12px; }
+  .roster-add input { flex: 1; }
+  .pilot.drop { outline: 2px dashed var(--accent); outline-offset: 4px; border-radius: var(--r); }
+  .pilot.target { cursor: pointer; }
+  .pilot.target:hover { background: rgba(47,134,255,.06); }
+
+
+  /* ---- race manager ---- */
+  .rm-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .rm-head h2 { margin: 0; }
+  .rm-head label.check { display: flex; align-items: center; gap: 8px; color: var(--soft); font-size: 14px; }
+  .rm-head input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); }
+  #rmBody { margin-top: 14px; display: grid; gap: 8px; }
+  .fld { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .rm-status { margin-top: 10px; font-size: 14px; color: var(--soft); }
+  .rm-status:empty { display: none; }
+  .rm-status::before { content: "● "; color: var(--muted); }
+  .rm-status.ready::before, .rm-status.ok::before { color: var(--ok); }
+  .rm-status.offline::before, .rm-status.wait::before { color: var(--warn); }
+  .rm-status.error::before { color: var(--bad); }
+  .heat-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; padding: 12px 14px;
+    border: 1px solid #2c4f86; border-left: 4px solid var(--accent); border-radius: var(--r); background: #111d30; }
+  .heat-banner b { font: 700 19px var(--race); text-transform: uppercase; letter-spacing: .04em; display: block; }
+  .heat-banner small { color: var(--soft); font-size: 13px; }
+  .linked .pilot input, .linked .pilot select { opacity: .85; }
+  .restore-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding: 10px 14px;
+    border: 1px solid var(--line2); border-left: 4px solid var(--warn); border-radius: var(--r); background: rgba(20,23,28,.85); }
+  .restore-bar small { display: block; color: var(--warn); font-size: 13px; }
+  .rm-result p { margin-bottom: 12px; }
+
+  /* narrow screens: stack */
+  @media (max-width: 900px) {
+    header { padding: 10px 14px; }
+    .desktop-links, header .title small { display: none; }
+    main { padding: 14px; }
+    #scrSetup, #scrResults { grid-template-columns: 1fr; }
+    .tile-col[data-col] { grid-column: 1; grid-row: auto; }
+    .pilot { grid-template-columns: 6px 1fr; }
+    .pilot .row2, .pilot .row3 { grid-column: 2; }
+    .row { grid-template-columns: calc(var(--rowh) * .7) 1fr auto; gap: 0 12px; }
+    .row .stat.last, .row .stat.gap { display: none; }
+    .row .stat.best { display: none; }
+    #runClock { font-size: 30px; }
+    #btnStop { min-width: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <button type="button" class="brand-btn" id="btnBrand" data-i18n-title="brand.edit">
+    <span class="brand-avatar" id="brandAvatar" role="img"></span>
+    <span class="title brand"><span id="brandName"></span><b>RaceTimer</b><small>powered by FPVGate</small></span>
+  </button>
+  <span class="spacer"></span>
+  <nav class="desktop-links"><a href="../" data-i18n="nav.live"></a><a href="../vtx/" data-i18n="nav.vtx"></a></nav>
+  <div class="lang" role="group" aria-label="Sprache / Language"><button data-lang="de">DE</button><button data-lang="en">EN</button></div>
+  <span class="conn"><span class="dot" id="dot"></span><span id="connText"></span></span>
+</header>
+
+<main>
+  <div class="notice" id="notice"></div>
+
+  <!-- 1. Connect -->
+  <section class="screen" id="scrConnect">
+    <div class="card hero">
+      <img class="logo" src="../assets/fpvgate-logo.png" alt="">
+      <h1>Lap <span>Timer</span></h1>
+      <p class="lead" data-i18n="connect.lead"></p>
+      <ol class="steps">
+        <li><span class="n">1</span><span data-i18n="connect.step1"></span></li>
+        <li><span class="n">2</span><span data-i18n="connect.step2"></span></li>
+        <li><span class="n">3</span><span data-i18n="connect.step3"></span></li>
+      </ol>
+      <button class="primary big" id="btnConnect" data-i18n="connect.button"></button>
+      <p class="offline" data-i18n="connect.offline"></p>
+    </div>
+    <div class="notice err" id="noUsb" hidden></div>
+  </section>
+
+  <!-- 2. Set up -->
+  <section class="screen" id="scrSetup" hidden>
+    <div class="desktop-intro"><h1 data-i18n="setup.title"></h1><p data-i18n="setup.lead"></p>
+      <div class="restore-bar" id="restoreBar" hidden><span><span id="restoreText"></span><small id="restoreNote"></small></span>
+        <button class="small" id="btnRestore" data-i18n="last.show"></button></div></div>
+    <div class="tile-col" data-col="0">
+    <div class="card" id="setupPilots">
+      <div class="heat-banner" id="heatBanner" hidden>
+        <div><div class="lbl" data-i18n="rm.heatFrom"></div><b id="heatTitle"></b><small id="heatSub"></small></div>
+        <button class="ghost small" id="btnUnlink" data-i18n="rm.unlink"></button>
+      </div>
+      <button class="ghost small" id="btnRelink" hidden style="margin-bottom:12px"></button>
+      <h2 data-i18n="setup.pilots"></h2>
+      <div id="pilotList"></div>
+      <button class="ghost" id="btnAddPilot" style="width:100%;margin-top:10px" data-i18n="setup.addPilot"></button>
+      <p class="muted" style="margin-top:12px" data-i18n="setup.tip"></p>
+      <div class="roster">
+        <div class="roster-head"><h2 data-i18n="roster.title"></h2>
+          <span class="roster-tools"><button class="ghost small" id="btnRosterEdit" data-i18n="roster.edit"></button>
+          <button class="ghost small" id="btnRosterExport" data-i18n="roster.export"></button>
+          <button class="ghost small" id="btnRosterImport" data-i18n="roster.import"></button></span></div>
+        <p class="muted" id="rosterHint"></p>
+        <div class="chips" id="rosterChips"></div>
+        <form class="roster-add" id="rosterAdd"><input type="text" id="rosterName" maxlength="16" data-i18n-placeholder="roster.newName"><button type="submit" data-i18n="roster.add"></button></form>
+        <input type="file" id="rosterFile" accept=".json,application/json" hidden>
+      </div>
+    </div>
+    <div class="tile-end" hidden></div>
+    </div>
+    <div class="tile-col setup-settings" data-col="1" id="setupSettings">
+      <button class="primary big" id="btnStart" data-i18n="setup.start" data-i18n-title="key.start"></button>
+      <div class="card" id="rmCard">
+        <div class="rm-head"><h2 data-i18n="rm.title"></h2>
+          <label class="check"><input type="checkbox" id="chkRm"><span data-i18n="rm.enable"></span></label></div>
+        <div id="rmBody">
+          <label class="fld"><span data-i18n="rm.token"></span><input type="password" id="rmToken" autocomplete="off" spellcheck="false" placeholder="tmg_…"></label>
+          <details id="rmAdv"><summary data-i18n="rm.advanced"></summary>
+            <label class="fld"><span data-i18n="rm.server"></span><input type="text" id="rmBase" spellcheck="false"></label></details>
+        </div>
+        <p class="rm-status" id="rmStatus"></p>
+      </div>
+      <div class="card opts" id="setupOptions">
+        <div>
+          <h2 data-i18n="setup.mode"></h2>
+          <div class="seg" id="segMode"><button data-v="practice" data-i18n="setup.practice"></button><button data-v="race" data-i18n="setup.race"></button></div>
+          <p class="muted" id="modeHint" style="margin-top:8px"></p>
+        </div>
+        <div id="lapsBox">
+          <h2 data-i18n="setup.laps"></h2>
+          <div class="stepper"><button id="lapsMinus">−</button><output id="lapsOut">3</output><button id="lapsPlus">+</button></div>
+        </div>
+        <div>
+          <h2 data-i18n="setup.sens"></h2>
+          <div class="seg" id="segSens"><button data-v="low" data-i18n="sens.low"></button><button data-v="medium" data-i18n="sens.medium"></button><button data-v="high" data-i18n="sens.high"></button></div>
+          <p class="muted" id="sensHint" style="margin-top:8px"></p>
+        </div>
+        <div>
+          <h2 data-i18n="setup.minLap"></h2>
+          <div class="stepper"><button id="minLapMinus">−</button><output id="minLapOut"></output><button id="minLapPlus">+</button></div>
+          <p class="muted" style="margin-top:8px" data-i18n="setup.minLapHint"></p>
+        </div>
+        <label class="check"><input type="checkbox" id="chkVoice"><span data-i18n="setup.voice"></span></label>
+        <label class="check"><input type="checkbox" id="chkBeep"><span data-i18n="setup.beep"></span></label>
+      </div>
+      <div class="tile-end" hidden></div>
+    </div>
+  </section>
+
+  <!-- 3. Running -->
+  <section class="screen" id="scrRun" hidden>
+    <div class="runbar">
+      <span class="badge"><span class="live"></span><span id="runWhat"></span></span>
+      <span id="runClock"></span>
+      <button class="danger" id="btnStop" data-i18n="run.stop" data-i18n-title="key.stop"></button>
+    </div>
+    <div class="board" id="lanes"></div>
+  </section>
+
+  <!-- 4. Results -->
+  <section class="screen" id="scrResults" hidden>
+    <div class="card" id="resultsCard"></div>
+    <div class="results-side" id="resultsSide">
+      <div class="card rm-result" id="rmResult" hidden>
+        <h2 data-i18n="rm.title"></h2>
+        <p id="rmResultHeat"></p>
+        <button class="primary big" id="btnRmSend" data-i18n="rm.send"></button>
+        <p class="rm-status" id="rmResultStatus"></p>
+      </div>
+      <button class="primary big" id="btnAgain" data-i18n="res.again"></button>
+      <div class="row-btns">
+        <button id="btnSetup" data-i18n="res.setup"></button>
+        <button id="btnCsv" data-i18n="res.csv"></button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="card" id="signalCard" hidden>
+  <div class="signal-card-head">
+    <button type="button" id="btnToggleGraph" aria-expanded="false" aria-controls="signalBody"><span data-i18n="sig.graph"></span><span id="signalToggleLabel"></span></button>
+    <button type="button" id="btnSignalHelp" data-i18n-aria="sig.helpAria" aria-expanded="false" aria-controls="signalHelp">?</button>
+  </div>
+  <div class="signal-help" id="signalHelp" hidden>
+    <p data-i18n-html="sig.help1"></p>
+    <p data-i18n-html="sig.help2"></p>
+    <p data-i18n-html="sig.help3"></p>
+    <p data-i18n-html="sig.help4"></p>
+  </div>
+  <div id="signalBody" hidden>
+    <p class="muted" data-i18n="sig.caption"></p>
+    <div class="signal-key"><span data-i18n="sig.keySignal"></span><span class="entry" data-i18n="sig.keyEntry"></span><span class="exit" data-i18n="sig.keyExit"></span><span data-i18n="sig.keyPass"></span></div>
+    <details id="advanced">
+      <summary data-i18n="sig.advanced"></summary>
+      <label class="check"><input type="checkbox" id="chkThresholds"><span data-i18n="sig.custom"></span></label>
+      <p class="muted" data-i18n="sig.advancedHelp"></p>
+    </details>
+    <div id="signalPlots"></div>
+    <p class="muted" id="signalStatus" role="status"></p>
+  </div>
+</div>
+
+<!-- first start (and a click on the picture at the top left): the community's look -->
+<div class="modal" id="brandDlg" hidden role="dialog" aria-modal="true" aria-labelledby="brandTitle">
+  <div class="card modal-card">
+    <div class="lang" role="group" aria-label="Sprache / Language"><button data-lang="de">DE</button><button data-lang="en">EN</button></div>
+    <div><h1 id="brandTitle" data-i18n="brand.welcome"></h1><p data-i18n="brand.lead"></p></div>
+    <div class="brand-preview"><span class="brand-avatar" id="brandPrevAvatar" aria-hidden="true"></span>
+      <span class="title"><span id="brandPrevName"></span><b>RaceTimer</b></span></div>
+    <label class="fld"><span data-i18n="brand.name"></span><input type="text" id="brandNameIn" maxlength="24" autocomplete="off" data-i18n-placeholder="brand.namePh"></label>
+    <div class="fld"><span data-i18n="brand.image"></span>
+      <div class="btns"><button type="button" id="brandPick" data-i18n="brand.pick"></button><button type="button" class="ghost" id="brandClear" data-i18n="brand.clear"></button></div>
+      <span data-i18n="brand.imageHint"></span>
+      <input type="file" id="brandFile" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden></div>
+    <div class="fld"><span data-i18n="brand.color"></span>
+      <div class="swatches" id="brandSwatches"><label><span data-i18n="brand.custom"></span><input type="color" id="brandCustom"></label></div></div>
+    <div class="notice err" id="brandErr"></div>
+    <div class="row-btns"><button type="button" class="ghost" id="brandCancel" data-i18n="brand.cancel"></button><button type="button" class="primary" id="brandSave" data-i18n="brand.save"></button></div>
+  </div>
+</div>
+
+<div id="countdown" hidden><span id="cdNum"></span><small data-i18n="run.escHint"></small></div>
+
+<script type="module">
+import { C5Link, BANDS, BAND_LABEL, MIN_MHZ, MAX_MHZ, channelName, whyNoTransport } from "../c5mk-link.js";
+import { PassDetector, Session, SENSITIVITY, formatLap } from "../laps.js";
+import { bandChannels, fill8, sweep, strongest } from "../vtxscan.js";
+import { RssiGraph } from "../rssi-graph.js";
+import { t, lang, setLang, applyI18n, linkText, noUsbText, speechLang, spokenNumber } from "./i18n.js";
+import { RaceManager, DEFAULT_BASE, buildEvidence } from "./racemanager.js";
+
+const $ = id => document.getElementById(id);
+const COLORS = ["#3d8bff", "#ff6b2c", "#20c47a", "#f5b800"];
+const MAX_PILOTS = 4;
+const STORE_KEY = "c5mk.timer";
+const DEFAULT_CHANNELS = [5658, 5732, 5843, 5917];   // R1 R3 R6 R8: the usual well-spaced set
+
+// ---- settings, remembered on this device ---------------------------------------
+const cfg = Object.assign({
+  pilots: [{ name: "Pilot 1", mhz: 5658 }],
+  mode: "practice", laps: 3, sens: "medium", voice: true, setupBeep: true, minLapS: 3, customThresholds: false,
+}, (() => { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { return {}; } })());
+const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch (e) {} };
+
+// ---- state ------------------------------------------------------------------------
+const link = new C5Link();
+let detectors = [];                 // one per pilot
+let byMhz = new Map();              // mhz -> pilot index
+let session = null;
+let running = false;
+let chipNow = { t: null, perf: 0 }; // the C5's clock, for "now"
+let scanning = false;               // a Find my quad sweep owns the C5
+let wakeLock = null;
+let connState = "none";             // none | busy | ok, for the header
+const seen = [];                    // per pilot: last pass seen during setup
+const lanes = [];                   // per pilot: leaderboard row elements
+let passTimes = [];                 // per pilot: C5 time of every counted crossing (for gaps)
+let allPasses = [];                 // per pilot: every pass of the run { t, off?, added?, counted? }, by time;
+                                    // the results can be corrected on it (session is rebuilt from it)
+let editing = false;                // results: lap correction open
+let stopArmed = 0;                  // STOP pressed once: timer until it falls back
+let runNo = 0;                      // bumps on every start: an old countdown stops itself
+let run = null;                     // the run's own copy of pilots, mode and laps: the results don't
+                                    // change when the setup (or a new heat) does
+let graphs = [];
+
+function thresholds(p) {
+  const preset = SENSITIVITY[cfg.sens] || SENSITIVITY.medium;
+  if (!cfg.customThresholds) return preset;
+  const enterDb = Number.isFinite(p.enterDb) ? Math.max(0.5, Math.min(80, p.enterDb)) : preset.enterDb;
+  const exitDb = Number.isFinite(p.exitDb) ? Math.max(0, Math.min(enterDb - 0.5, p.exitDb)) : Math.min(preset.exitDb, enterDb - 0.5);
+  return { enterDb, exitDb };
+}
+
+function applyThresholds() {
+  detectors.forEach((d, i) => d.configure({ ...thresholds(cfg.pilots[i]), minLapS: cfg.minLapS }));
+}
+
+function updateThreshold(i, key, value) {
+  const p = cfg.pilots[i], values = thresholds(p);
+  // Keep the other line fixed when dragging against it.
+  const limit = key === "enterDb" ? [values.exitDb + 0.5, 80] : [0, values.enterDb - 0.5];
+  Object.assign(p, values, { [key]: Math.max(limit[0], Math.min(limit[1], value)) });
+  applyThresholds();
+  save();
+  syncThresholdInputs(i);
+}
+
+function syncThresholdInputs(i) {
+  const fields = $("signalPlots").children[i]?.querySelector(".signal-controls");
+  if (!fields) return;
+  const values = thresholds(cfg.pilots[i]);
+  for (const input of fields.querySelectorAll("input")) {
+    if (document.activeElement !== input) input.value = values[input.dataset.key];
+    if (input.dataset.key === "enterDb") input.min = values.exitDb + 0.5;
+    else input.max = values.enterDb - 0.5;
+  }
+}
+
+function buildGraphs() {
+  $("signalPlots").replaceChildren();
+  graphs = cfg.pilots.map((p, i) => {
+    const el = document.createElement("div");
+    el.innerHTML = `<div class="signal-head"><span style="color:${COLORS[i]}">${escapeHtml(p.name)} · ${channelName(p.mhz)}</span><output>…</output></div>
+      <div class="signal-chart"><canvas class="signal-plot" role="img" aria-label="RSSI ${escapeHtml(p.name)}"></canvas>
+      <button type="button" class="signal-handle" data-key="enterDb">Entry</button>
+      <button type="button" class="signal-handle" data-key="exitDb">Exit</button></div>
+      <fieldset class="thresholds signal-controls"><legend data-i18n="sig.thresholds"></legend>
+      <label><span data-i18n="sig.entry"></span><input type="number" inputmode="decimal" required step="0.5" max="80" data-key="enterDb"></label>
+      <label><span data-i18n="sig.exit"></span><input type="number" inputmode="decimal" required step="0.5" min="0" data-key="exitDb"></label></fieldset>`;
+    applyI18n(el);
+    $("signalPlots").appendChild(el);
+    for (const input of el.querySelectorAll("input")) input.onchange = () => {
+      if (!input.checkValidity() || !Number.isFinite(input.valueAsNumber)) {
+        input.reportValidity();
+        input.value = thresholds(p)[input.dataset.key];
+        return;
+      }
+      updateThreshold(i, input.dataset.key, input.valueAsNumber);
+    };
+    syncThresholdInputs(i);
+    return new RssiGraph(el.querySelector("canvas"), el.querySelector("output"), COLORS[i], {
+      handles: el.querySelectorAll(".signal-handle"),
+      enabled: () => cfg.customThresholds && !$("scrSetup").hidden && !scanning,
+      change: (key, value) => updateThreshold(i, key, value),
+    });
+  });
+}
+
+function show(id) {
+  for (const s of ["scrConnect", "scrSetup", "scrRun", "scrResults"]) $(s).hidden = s !== id;
+  $("signalCard").hidden = id !== "scrSetup" && id !== "scrRun";
+  if (id === "scrSetup") applyLayout();
+  else if (id === "scrRun") $(id).appendChild($("signalCard"));
+  document.body.classList.toggle("tuning", cfg.customThresholds && id === "scrSetup");
+  window.scrollTo(0, 0);
+}
+
+// Notices are kept as a key (and vars), so a language switch re-renders them.
+let noticeState = null;
+function notice(key, err, vars) {
+  noticeState = key ? { key, err, vars } : null;
+  renderNotice();
+}
+function noticeRaw(text, err) {
+  noticeState = text ? { raw: text, err } : null;
+  renderNotice();
+}
+function renderNotice() {
+  const s = noticeState;
+  $("notice").textContent = !s ? "" : s.raw !== undefined ? linkText(s.raw) : t(s.key, s.vars);
+  $("notice").className = "notice" + (s?.err ? " err" : "");
+}
+
+function renderConn() {
+  $("dot").className = "dot" + (connState === "ok" ? " ok" : connState === "busy" ? " busy" : "");
+  $("connText").textContent = connState === "ok" ? t("conn.ok") : connState === "busy" ? t("conn.busy")
+    : link.kind === "usb" ? t("conn.usbBeta") : t("conn.none");
+}
+
+function nowChip() {
+  return chipNow.t === null ? null : chipNow.t + (performance.now() - chipNow.perf) / 1000;
+}
+
+// ---- the C5 -------------------------------------------------------------------------
+function applyChannels() {
+  byMhz = new Map(cfg.pilots.map((p, i) => [p.mhz, i]));
+  detectors = cfg.pilots.map(p => new PassDetector({ ...thresholds(p), minLapS: cfg.minLapS }));
+  seen.length = 0;
+  chipNow = { t: null, perf: 0 };
+  buildGraphs();
+  if (link.connected) {
+    link.setChannels(fill8(cfg.pilots.map(p => p.mhz)));
+    link.send("scan on");
+  }
+}
+
+link.addEventListener("state", e => {
+  const { connected, text } = e.detail;
+  connState = connected ? "ok" : /Connecting/.test(text) ? "busy" : "none";
+  renderConn();
+  if (connected) {
+    notice(null);
+    applyChannels();
+    if (!$("scrConnect").hidden) { show("scrSetup"); renderSetup(); }
+  } else if (!/Connecting/.test(text)) {
+    if (running) notice("run.unplugged", true);
+    else if (!$("scrConnect").hidden) /Not connected/.test(text) ? notice(null) : noticeRaw(text, true);
+    else noticeRaw(text, true);
+  }
+});
+
+link.addEventListener("record", e => {
+  if (scanning) return;
+  for (const x of e.detail.entries) {
+    const i = byMhz.get(x.mhz);
+    if (i === undefined) continue;
+    if (chipNow.t === null || x.t > chipNow.t) { chipNow.t = x.t; chipNow.perf = performance.now(); }
+    const pass = detectors[i].push(x.t, x.filt);
+    if (Number.isFinite(x.filt)) graphs[i]?.push(x.t, detectors[i].above(), pass && !pass.rejected ? pass.t : null);
+    if (pass && !pass.rejected) onPass(i, pass);
+  }
+});
+
+// ---- setup screen ---------------------------------------------------------------------
+function channelOptions(selected, taken) {
+  let html = "";
+  for (const b of ["R", "F", "A", "B", "E", "L"]) {
+    html += `<optgroup label="${BAND_LABEL[b]}">`;
+    BANDS[b].forEach((f, k) => {
+      if (f < MIN_MHZ || f > MAX_MHZ) return;
+      const name = b + (k + 1);
+      const dis = taken.has(f) && f !== selected ? " disabled" : "";
+      html += `<option value="${f}"${f === selected && channelName(f) === name ? " selected" : ""}${dis}>${name} · ${f} MHz</option>`;
+    });
+    html += "</optgroup>";
+  }
+  return html;
+}
+
+// ---- pilot roster: names kept on this device, dragged onto the channel slots ----
+const ROSTER_KEY = "c5mk.roster";
+let roster = (() => { try { const r = JSON.parse(localStorage.getItem(ROSTER_KEY)); return Array.isArray(r) ? r.filter(n => typeof n === "string") : null; } catch (e) { return null; } })();
+if (!roster) roster = cfg.pilots.map(p => p.name).filter(n => !isDefaultName(n));
+let picked = null;          // a name chosen by tapping, waiting for a slot
+let rosterEditing = false;
+const saveRoster = () => { try { localStorage.setItem(ROSTER_KEY, JSON.stringify(roster)); } catch (e) {} };
+
+function isDefaultName(n) { return /^(Pilot|Pilot:in)\s*\d+$/i.test(n.trim()); }
+function rememberName(n) {
+  n = n.trim();
+  if (!n || isDefaultName(n) || roster.some(r => r.toLowerCase() === n.toLowerCase())) return;
+  roster.push(n);
+  roster.sort((a, b) => a.localeCompare(b, lang));
+  saveRoster();
+}
+
+// Put a roster name on slot i. If that pilot already sits on another slot, the
+// two slots swap names, so nobody is on two channels at once.
+function assign(name, i) {
+  const from = cfg.pilots.findIndex(p => p.name === name);
+  if (from === i) return;
+  if (from >= 0) cfg.pilots[from].name = cfg.pilots[i].name;
+  cfg.pilots[i].name = name;
+  picked = null;
+  save();
+  buildGraphs();
+  renderSetup();
+}
+
+function renderRoster() {
+  const box = $("rosterChips");
+  box.innerHTML = "";
+  $("rosterHint").textContent = linked() ? t("rm.rosterLocked") : t(roster.length ? (picked ? "roster.pickSlot" : "roster.hint") : "roster.empty");
+  $("btnRosterEdit").classList.toggle("on", rosterEditing);
+  $("btnRosterEdit").textContent = t(rosterEditing ? "roster.done" : "roster.edit");
+  document.querySelector(".roster").classList.toggle("editing", rosterEditing);
+  for (const name of roster) {
+    const slot = cfg.pilots.findIndex(p => p.name === name);
+    const chip = document.createElement("span");
+    chip.className = "pchip" + (slot >= 0 ? " used" : "") + (picked === name ? " picked" : "");
+    chip.draggable = !rosterEditing && !linked();
+    chip.innerHTML = `${escapeHtml(name)}${slot >= 0 ? `<span class="on-ch" style="background:${COLORS[slot]}">${channelName(cfg.pilots[slot].mhz)}</span>` : ""}<button class="del" aria-label="${t("roster.remove")}">×</button>`;
+    chip.ondragstart = e => { e.dataTransfer.setData("text/plain", name); e.dataTransfer.effectAllowed = "move"; };
+    chip.onclick = e => {
+      if (rosterEditing) {
+        if (e.target.closest(".del")) { roster = roster.filter(r => r !== name); saveRoster(); renderRoster(); }
+        return;
+      }
+      if (linked()) return;
+      picked = picked === name ? null : name;
+      renderSetup();
+    };
+    box.appendChild(chip);
+  }
+}
+
+function wireSlot(row, i) {
+  row.classList.toggle("target", !!picked);
+  row.addEventListener("click", e => { if (picked && !e.target.closest("input,select,button")) assign(picked, i); });
+  row.addEventListener("dragover", e => { e.preventDefault(); row.classList.add("drop"); });
+  row.addEventListener("dragleave", () => row.classList.remove("drop"));
+  row.addEventListener("drop", e => {
+    e.preventDefault();
+    row.classList.remove("drop");
+    const name = e.dataTransfer.getData("text/plain");
+    if (name) assign(name, i);
+  });
+}
+
+$("rosterAdd").onsubmit = e => {
+  e.preventDefault();
+  rememberName($("rosterName").value);
+  $("rosterName").value = "";
+  renderRoster();
+};
+$("btnRosterEdit").onclick = () => { rosterEditing = !rosterEditing; picked = null; renderSetup(); };
+$("btnRosterExport").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ pilots: roster }, null, 2)], { type: "application/json" }));
+  a.download = "piloten.json";
+  a.click();
+};
+$("btnRosterImport").onclick = () => $("rosterFile").click();
+$("rosterFile").onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    const names = Array.isArray(data) ? data : data.pilots;
+    if (!Array.isArray(names)) throw new Error();
+    names.filter(n => typeof n === "string").forEach(n => rememberName(n.slice(0, 16)));
+    notice("roster.imported", false, { n: roster.length });
+  } catch (err) { notice("roster.badFile", true); }
+  renderRoster();
+};
+
+function renderSetup() {
+  const list = $("pilotList");
+  list.innerHTML = "";
+  const taken = new Set(cfg.pilots.map(p => p.mhz));
+  cfg.pilots.forEach((p, i) => {
+    const row = document.createElement("div");
+    row.className = "pilot";
+    row.innerHTML = `<span class="sw" style="background:${COLORS[i]}"></span>
+      <input type="text" value="${p.name.replace(/"/g, "&quot;")}" maxlength="16" aria-label="${t("setup.name")}">
+      <div class="row2"><select aria-label="${t("setup.channel")}">${channelOptions(p.mhz, taken)}</select>
+        <button class="find">${t("setup.find")}</button></div>
+      <div class="row3"><div class="meter"><i style="background:${COLORS[i]}"></i><b></b></div>
+        <span class="seen">${t("setup.noPass")}</span>
+        ${cfg.pilots.length > 1 && !linked() ? `<button class="remove ghost" aria-label="${t("setup.remove")}">×</button>` : ""}</div>`;
+    row.querySelector("input").onchange = e => { p.name = e.target.value.trim() || t("setup.pilotN", { n: i + 1 }); rememberName(p.name); save(); buildGraphs(); renderSetup(); };
+    if (linked()) {
+      for (const el of row.querySelectorAll("input, select, .find")) el.disabled = true;
+    } else wireSlot(row, i);
+    row.querySelector("select").onchange = e => { p.mhz = +e.target.value; save(); applyChannels(); renderSetup(); };
+    row.querySelector(".find").onclick = () => findQuad(i, row.querySelector(".find"));
+    const rm = row.querySelector(".remove");
+    if (rm) rm.onclick = () => { cfg.pilots.splice(i, 1); save(); applyChannels(); renderSetup(); };
+    list.appendChild(row);
+  });
+  $("btnAddPilot").hidden = cfg.pilots.length >= MAX_PILOTS || linked();
+  renderRoster();
+  renderRm();
+  renderRestore();
+  for (const b of [...$("segMode").children, $("lapsMinus"), $("lapsPlus")]) b.disabled = linked();
+  for (const b of $("segMode").children) b.classList.toggle("on", b.dataset.v === cfg.mode);
+  for (const b of $("segSens").children) b.classList.toggle("on", b.dataset.v === cfg.sens);
+  $("modeHint").textContent = t(cfg.mode === "race" ? "mode.race" : "mode.practice");
+  $("lapsBox").hidden = cfg.mode !== "race";
+  $("lapsOut").textContent = cfg.laps;
+  $("sensHint").textContent = t(`sens.${cfg.sens}.hint`);
+  $("minLapOut").textContent = t("setup.seconds", { n: cfg.minLapS });
+  $("chkVoice").checked = cfg.voice;
+  $("chkBeep").checked = cfg.setupBeep;
+  $("chkThresholds").checked = cfg.customThresholds;
+  renderThresholds();
+}
+
+function renderThresholds() {
+  document.body.classList.toggle("tuning", cfg.customThresholds && !$("scrSetup").hidden);
+  cfg.pilots.forEach((p, i) => syncThresholdInputs(i));
+}
+
+async function findQuad(i, btn) {
+  if (scanning || !link.connected) return;
+  scanning = true;
+  btn.disabled = true;
+  notice("find.looking");
+  try {
+    const levels = await sweep(link, bandChannels(), {
+      onProgress: (d, n) => { btn.textContent = t("setup.finding", { p: Math.round(100 * d / n) }); },
+    });
+    const best = strongest(levels);
+    const otherPilot = cfg.pilots.findIndex((p, k) => k !== i && p.mhz === best.mhz);
+    if (best.mhz === null || best.aboveDb < 10) {
+      notice("find.none", true);
+    } else if (otherPilot >= 0) {
+      notice("find.taken", true, { ch: channelName(best.mhz), name: cfg.pilots[otherPilot].name });
+    } else {
+      cfg.pilots[i].mhz = best.mhz;
+      save();
+      notice("find.found", false, { ch: channelName(best.mhz), mhz: best.mhz });
+    }
+  } finally {
+    btn.disabled = false;
+    scanning = false;
+    applyChannels();
+    renderSetup();
+  }
+}
+
+$("btnAddPilot").onclick = () => {
+  const used = new Set(cfg.pilots.map(p => p.mhz));
+  const mhz = DEFAULT_CHANNELS.find(f => !used.has(f)) ?? bandChannels().find(f => !used.has(f));
+  cfg.pilots.push({ name: t("setup.pilotN", { n: cfg.pilots.length + 1 }), mhz });
+  save();
+  applyChannels();
+  renderSetup();
+};
+for (const b of $("segMode").children) b.onclick = () => { cfg.mode = b.dataset.v; save(); renderSetup(); };
+for (const b of $("segSens").children) b.onclick = () => { cfg.sens = b.dataset.v; save(); applyThresholds(); renderSetup(); };
+$("lapsMinus").onclick = () => { cfg.laps = Math.max(1, cfg.laps - 1); save(); renderSetup(); };
+$("lapsPlus").onclick = () => { cfg.laps = Math.min(50, cfg.laps + 1); save(); renderSetup(); };
+// Minimum lap time: passes sooner than this after the last lap don't count
+// (a quad hovering near the gate, a crash, a second pilot's whoop nearby).
+const MIN_LAP = [1, 120];
+function setMinLap(v) { cfg.minLapS = Math.max(MIN_LAP[0], Math.min(MIN_LAP[1], v)); save(); applyThresholds(); renderSetup(); }
+$("minLapMinus").onclick = () => setMinLap(cfg.minLapS - (cfg.minLapS > 20 ? 5 : 1));
+$("minLapPlus").onclick = () => setMinLap(cfg.minLapS + (cfg.minLapS >= 20 ? 5 : 1));
+$("chkVoice").onchange = e => { cfg.voice = e.target.checked; save(); };
+$("chkBeep").onchange = e => { cfg.setupBeep = e.target.checked; save(); };
+$("chkThresholds").onchange = e => { cfg.customThresholds = e.target.checked; save(); applyThresholds(); renderSetup(); };
+
+// ---- sounds and voice -----------------------------------------------------------------------
+let audio = null;
+function beep(freq = 880, ms = 120, gain = 0.2) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = freq;
+    g.gain.value = gain;
+    g.gain.setTargetAtTime(0, audio.currentTime + ms / 1000 * 0.7, 0.02);
+    o.connect(g).connect(audio.destination);
+    o.start();
+    o.stop(audio.currentTime + ms / 1000);
+  } catch (e) {}
+}
+// Prefer a voice installed on this computer: online voices need internet.
+function pickVoice() {
+  const tag = speechLang(), base = tag.slice(0, 2);
+  const voices = speechSynthesis.getVoices().filter(v => v.lang.replace("_", "-").toLowerCase().startsWith(base));
+  return voices.find(v => v.localService && v.lang.replace("_", "-") === tag) || voices.find(v => v.localService) || voices[0] || null;
+}
+function say(text) {
+  if (!cfg.voice || !("speechSynthesis" in window)) return;
+  if (speechSynthesis.pending) speechSynthesis.cancel();   // never fall behind the laps
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = speechLang();
+  const v = pickVoice();
+  if (v) u.voice = v;
+  u.rate = 1.1;
+  speechSynthesis.speak(u);
+}
+
+// ---- running: the leaderboard ----------------------------------------------------------------
+function runTitle() {
+  return cfg.mode === "race" ? (cfg.laps === 1 ? t("run.race1") : t("run.race", { n: cfg.laps })) : t("run.practice");
+}
+
+function buildLanes() {
+  const box = $("lanes");
+  box.innerHTML = "";
+  box.style.setProperty("--n", cfg.pilots.length);
+  lanes.length = 0;
+  const race = cfg.mode === "race";
+  cfg.pilots.forEach((p, i) => {
+    const el = document.createElement("div");
+    el.className = "row";
+    el.style.setProperty("--c", COLORS[i]);
+    el.style.setProperty("--pos", i);
+    const pips = race && cfg.laps <= 20 ? `<div class="pips">${"<i></i>".repeat(cfg.laps)}</div>` : `<div class="recent"></div>`;
+    el.innerHTML = `<div class="pos">${i + 1}</div>
+      <div class="who"><div class="name">${escapeHtml(p.name)}</div>
+        <div class="meta"><span class="ch">${channelName(p.mhz)}</span><span class="lapno"></span></div>${pips}</div>
+      <div class="cur"><div class="lbl" data-i18n="run.current"></div><div class="clock">–</div></div>
+      <div class="stat last"><div class="lbl" data-i18n="run.last"></div><b>–</b></div>
+      <div class="stat best"><div class="lbl" data-i18n="run.best"></div><b>–</b></div>
+      <div class="stat gap"><div class="lbl" data-i18n="${race ? "run.gap" : "run.gapBest"}"></div><b>–</b></div>
+      <div class="meter"><i style="background:${COLORS[i]}"></i><b></b></div>`;
+    applyI18n(el);
+    box.appendChild(el);
+    lanes.push({ el, pos: el.querySelector(".pos"), lapno: el.querySelector(".lapno"), clock: el.querySelector(".clock"),
+                 curLbl: el.querySelector(".cur .lbl"), last: el.querySelector(".last b"), best: el.querySelector(".best b"),
+                 gap: el.querySelector(".gap b"), pips: el.querySelector(".pips"), recent: el.querySelector(".recent"),
+                 meter: el.querySelector(".meter i"), mark: el.querySelector(".meter b") });
+  });
+}
+
+function escapeHtml(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+
+async function start() {
+  if (!link.connected) { notice("run.connectFirst", true); return; }
+  beep(1, 1, 0);   // wake the audio on this tap, so later beeps play
+  session = new Session({ mode: cfg.mode, laps: cfg.laps, pilots: cfg.pilots.length });
+  passTimes = cfg.pilots.map(() => []);
+  allPasses = cfg.pilots.map(() => []);
+  run = { pilots: cfg.pilots.map(p => ({ name: p.name, mhz: p.mhz })), mode: cfg.mode, laps: cfg.laps };
+  editing = false;
+  runNo++;
+  disarmStop();
+  runAssignment = cfg.mode === "race" && linked() ? rm.assignment : null;
+  runStartedAt = Date.now();
+  runSent = null;
+  rm.pause(true);
+  detectors.forEach(d => d.newSession());
+  buildLanes();
+  $("runWhat").textContent = runTitle();
+  show("scrRun");
+  running = true;
+  try { wakeLock = await navigator.wakeLock?.request("screen"); } catch (e) {}
+  if (cfg.mode === "race") await countdown();
+  else say(cfg.pilots.length > 1 ? t("say.readyMulti") : t("say.ready"));
+}
+
+async function countdown() {
+  const box = $("countdown"), me = runNo;
+  box.hidden = false;
+  for (const n of ["3", "2", "1"]) {
+    box.className = "";
+    $("cdNum").textContent = n;
+    beep(660, 180);
+    await new Promise(r => setTimeout(r, 1000));
+    if (me !== runNo) return;                    // a newer start owns the screen
+    if (!running) { box.hidden = true; return; }
+  }
+  if (me !== runNo || !running) return;
+  $("cdNum").textContent = "GO";
+  box.className = "go";
+  beep(1320, 500, 0.25);
+  session.go(nowChip() ?? 0);
+  say(t("say.go"));
+  setTimeout(() => { box.hidden = true; }, 700);
+}
+
+function onPass(i, pass) {
+  if (!running) {
+    // Setup: show that the gate sees this quad, and how strongly.
+    seen[i] = { at: performance.now(), peak: pass.peakDb };
+    // the test beep: on the setup screen only (not on the results), and it can be switched off
+    if (cfg.setupBeep && !$("scrSetup").hidden && !scanning) beep(990, 80, 0.12);
+    return;
+  }
+  // Every pass after GO is kept (also after the finish), so the results can be corrected.
+  if (cfg.mode !== "race" || (session.goT !== null && pass.t >= session.goT)) allPasses[i].push({ t: pass.t });
+  const r = session.pass(i, pass.t);
+  if (allPasses[i].length) allPasses[i].at(-1).counted = r.kind !== "ignored";
+  saveRun(false);   // a crash or a closed window loses nothing
+  const p = cfg.pilots[i], lane = lanes[i];
+  if (r.kind === "ignored") return;
+  passTimes[i].push(pass.t);
+  const who = cfg.pilots.length > 1 ? p.name + ", " : "";
+  lane.el.classList.remove("flash");
+  void lane.el.offsetWidth;
+  lane.el.classList.add("flash");
+  navigator.vibrate?.(60);
+  if (r.kind === "start") { beep(990, 100); say(t("say.pilotGo", { who })); return; }
+  if (r.kind === "holeshot") { beep(990, 100); return; }
+  beep(r.best ? 1320 : 990, 140);
+  lane.last.textContent = formatLap(r.lapS);
+  if (lane.recent) {
+    const s = session.pilots[i];
+    lane.recent.innerHTML = s.laps.slice(-5).map(x => `<span class="chip${x === s.best ? " best" : ""}">${formatLap(x)}</span>`).join("");
+  }
+  if (r.finished) {
+    const place = session.standings().indexOf(i) + 1;
+    const vars = { who, p: place, s: spokenNumber(r.totalS) };
+    say(cfg.pilots.length > 1 ? t("say.finishedPos", vars) : t("say.finished", vars));
+    if (session.finished()) setTimeout(stop, 1500);
+  } else {
+    say(t(r.best && r.lap > 1 ? "say.lapBest" : "say.lap", { who, n: r.lap, s: spokenNumber(r.lapS) }));
+  }
+}
+
+// STOP has to be pressed twice (or Esc twice) within 3 s: one slip doesn't end a heat.
+function disarmStop() {
+  clearTimeout(stopArmed);
+  stopArmed = 0;
+  $("btnStop").classList.remove("armed");
+  $("btnStop").textContent = t("run.stop");
+}
+function requestStop() {
+  if (!running) return;
+  if (cfg.mode === "race" && session.goT === null) { stop(); return; }   // still counting down: nothing to lose
+  if (stopArmed) { stop(); return; }
+  $("btnStop").classList.add("armed");
+  $("btnStop").textContent = t("run.stopConfirm");
+  stopArmed = setTimeout(disarmStop, 3000);
+}
+
+// Stopped before GO: no heat was flown, so there are no results (and nothing to send).
+function abortStart() {
+  running = false;
+  session = null;
+  runAssignment = null;
+  rm.pause(false);
+  $("countdown").hidden = true;
+  try { speechSynthesis.cancel(); } catch (e) {}
+  try { wakeLock?.release(); } catch (e) {}
+  wakeLock = null;
+  show("scrSetup");
+  renderSetup();
+  notice("run.aborted");
+}
+
+function stop() {
+  if (!running) return;
+  disarmStop();
+  if (cfg.mode === "race" && session.goT === null) { abortStart(); return; }
+  running = false;
+  runEndT = session.finished() ? Math.max(...session.pilots.map(p => p.finishT)) : nowChip();
+  runEndedAt = Date.now();
+  rm.pause(false);
+  $("countdown").hidden = true;
+  try { wakeLock?.release(); } catch (e) {}
+  wakeLock = null;
+  renderResults();
+  renderRmResult();
+  show("scrResults");
+  saveRun(true);
+}
+
+// Order on the board: a race by laps and crossing time, practice by best lap.
+function order() {
+  if (run.mode === "race") return session.standings();
+  return run.pilots.map((_, i) => i).sort((a, b) =>
+    (session.pilots[a].best ?? Infinity) - (session.pilots[b].best ?? Infinity) || a - b);
+}
+
+function fastestPilot() {
+  let f = -1;
+  session.pilots.forEach((s, i) => { if (s.best !== null && (f < 0 || s.best < session.pilots[f].best)) f = i; });
+  return f;
+}
+
+// Race gap: time between the leader and this pilot at this pilot's latest crossing.
+function gapText(i, leader) {
+  const s = session.pilots[i];
+  if (cfg.mode === "race") {
+    if (i === leader && passTimes[i].length) return null;
+    const k = passTimes[i].length - 1;
+    if (k < 0 || passTimes[leader].length <= k) return "–";
+    return "+" + formatLap(passTimes[i][k] - passTimes[leader][k]);
+  }
+  const best = session.pilots[leader].best;
+  if (s.best === null || best === null) return "–";
+  return i === leader ? null : "+" + formatLap(s.best - best);
+}
+
+function renderBoard(now) {
+  const ord = order(), leader = ord[0], fastest = fastestPilot();
+  const race = cfg.mode === "race";
+  ord.forEach((i, place) => {
+    const s = session.pilots[i], lane = lanes[i];
+    if (!lane) return;
+    const started = s.lastT !== null;
+    lane.el.style.setProperty("--pos", place);
+    lane.pos.textContent = race || s.best !== null ? place + 1 : "–";
+    lane.el.classList.toggle("finished", s.finished);
+    const lapCount = s.laps.length;
+    lane.lapno.innerHTML = s.finished ? `<span class="flag"></span>${t("run.finished")}`
+      : !started ? (race && session.goT === null ? t("run.ready") : t("run.waiting"))
+      : race ? t("run.lapOf", { a: Math.min(lapCount + 1, cfg.laps), b: cfg.laps }) : t("run.lapN", { a: lapCount + 1 });
+    if (lane.pips) [...lane.pips.children].forEach((pip, k) => pip.classList.toggle("on", k < lapCount));
+    lane.curLbl.textContent = s.finished ? t("run.total") : t("run.current");
+    lane.clock.textContent = s.finished ? formatLap(s.finishT - session.goT)
+      : !started || now === null ? "–" : formatLap(Math.max(0, now - s.lastT));
+    lane.best.textContent = formatLap(s.best);
+    lane.best.classList.toggle("fastest", i === fastest && cfg.pilots.length > 1);
+    const g = gapText(i, leader);
+    lane.gap.textContent = g === null ? t("run.leader") : g;
+    lane.gap.classList.toggle("leader", g === null);
+    setMeter(lane.meter, lane.mark, i);
+  });
+}
+
+// The running clocks and signal bars, ~20 times a second.
+setInterval(() => {
+  if (!$("signalCard").hidden && !$("signalBody").hidden) {
+    $("signalStatus").textContent = scanning ? t("sig.paused") : !link.connected ? t("sig.disconnected") : graphs.some(g => g.hasData) ? "" : t("sig.waiting");
+    graphs.forEach((g, i) => g.draw(nowChip(), detectors[i]));
+  }
+  const now = nowChip();
+  if (running && session) {
+    if (cfg.mode === "race" && session.goT !== null && now !== null) {
+      // Stops at the last finisher's time.
+      const end = session.finished() ? Math.max(...session.pilots.map(p => p.finishT)) : now;
+      $("runClock").textContent = formatLap(end - session.goT);
+    }
+    else $("runClock").textContent = "";
+    renderBoard(now);
+  } else if (!$("scrSetup").hidden) {
+    const rows = $("pilotList").children;
+    cfg.pilots.forEach((p, i) => {
+      const row = rows[i];
+      if (!row) return;
+      setMeter(row.querySelector(".meter i"), row.querySelector(".meter b"), i);
+      const el = row.querySelector(".seen"), s = seen[i];
+      const fresh = s && performance.now() - s.at < 4000;
+      el.textContent = fresh ? t("setup.passSeen") : s ? t("setup.lastPass", { db: s.peak.toFixed(0) }) : t("setup.noPass");
+      el.classList.toggle("hit", !!fresh);
+    });
+  }
+}, 50);
+
+function setMeter(bar, mark, i) {
+  const d = detectors[i];
+  if (!d || !bar) return;
+  const full = 30;   // dB over the floor at the right-hand end
+  bar.style.width = `${Math.max(0, Math.min(1, d.above() / full)) * 100}%`;
+  if (mark) mark.style.left = `${Math.min(1, d.enterDb / full) * 100}%`;
+}
+
+// ---- results -------------------------------------------------------------------------------
+// ---- lap corrections ------------------------------------------------------------------------
+// The session is rebuilt from the kept passes: removed ones are left out, added
+// ones go in. Laps, holeshot, finish and order follow, and so does the evidence.
+function rebuildSession() {
+  const s = new Session({ mode: session.mode, laps: session.lapsToWin, pilots: session.pilots.length });
+  if (session.goT !== null) s.go(session.goT);
+  passTimes = s.pilots.map(() => []);
+  allPasses.forEach((list, i) => list.forEach(x => {
+    x.counted = !x.off && s.pass(i, x.t).kind !== "ignored";
+    if (x.counted) passTimes[i].push(x.t);
+  }));
+  session = s;
+}
+const corrected = () => allPasses.some(l => l.some(x => x.off || x.added));
+// Once the result is with the race manager it stays as sent – unless it comes back.
+function canEdit() {
+  const item = runSent && rm.outbox.find(x => x.id === runSent);
+  return !item || item.state === "failed" || item.state === "rejected";
+}
+
+function editRows(i) {
+  const race = run.mode === "race", list = allPasses[i];
+  let prev = null, n = 0, html = "";
+  const btn = (act, k, label, title, extra = "") => `<button class="ghost" data-act="${act}" data-i="${i}" data-k="${k}"${extra} title="${t(title)}" aria-label="${t(title)}">${label}</button>`;
+  list.forEach((x, k) => {
+    const since = prev === null ? "" : formatLap(x.t - prev);
+    if (x.off) {
+      html += `<tr class="off"><td>${t("res.removed")}</td><td class="num">${since}</td><td class="act">${btn("restore", k, "↺", "res.restore")}</td></tr>`;
+    } else if (!x.counted) {
+      html += `<tr class="nc"><td>${t("res.notCounted")}</td><td class="num">${since}</td><td class="act">${btn("del", k, "×", "res.delPass")}</td></tr>`;
+    } else if (n === 0) {
+      html += `<tr class="hs${x.added ? " added" : ""}"><td>${t(race ? "res.holeshot" : "res.start")}</td><td class="num">${race ? formatLap(x.t - session.goT) : ""}</td><td class="act">${btn("del", k, "×", "res.delPass")}</td></tr>`;
+    } else {
+      const lap = x.t - prev;
+      html += `<tr class="${lap === session.pilots[i].best ? "best" : ""}${x.added ? " added" : ""}"><td>${t("run.lap")} ${n}</td><td class="num">${formatLap(lap)}</td>
+        <td class="act">${btn("split", k, "✂", "res.splitLap", ` data-mid="${(prev + x.t) / 2}"`)}${btn("del", k, "×", "res.delPass")}</td></tr>`;
+    }
+    if (x.counted) { prev = x.t; n++; }
+  });
+  return html ? `<table>${html}</table>` : `<p class="muted">${t("res.noLaps")}</p>`;
+}
+
+function viewRows(i) {
+  const s = session.pilots[i], race = run.mode === "race";
+  const counted = allPasses[i].filter(x => x.counted);
+  let html = race && passTimes[i].length && session.goT !== null
+    ? `<tr class="hs"><td>${t("res.holeshot")}</td><td class="num">${formatLap(passTimes[i][0] - session.goT)}</td></tr>` : "";
+  html += s.laps.map((x, k) => `<tr class="${x === s.best ? "best" : ""}${counted[k + 1]?.added ? " added" : ""}"><td>${t("run.lap")} ${k + 1}</td><td class="num">${formatLap(x)}</td></tr>`).join("");
+  return s.laps.length || html ? `<table>${html}</table>` : `<p class="muted">${t("res.noLaps")}</p>`;
+}
+
+$("resultsCard").onclick = e => {
+  const b = e.target.closest("button[data-act]");
+  if (!b || !session) return;
+  const act = b.dataset.act;
+  if (act === "edit") { editing = !editing && canEdit(); renderResults(); return; }
+  if (!canEdit()) return;
+  if (act === "reset") {
+    for (const l of allPasses) for (let k = l.length - 1; k >= 0; k--) { if (l[k].added) l.splice(k, 1); else l[k].off = false; }
+  } else {
+    const l = allPasses[+b.dataset.i], k = +b.dataset.k, x = l[k];
+    if (!x) return;
+    if (act === "del") { if (x.added) l.splice(k, 1); else x.off = true; }
+    else if (act === "restore") x.off = false;
+    else if (act === "split") { l.push({ t: +b.dataset.mid, added: true }); l.sort((a, b) => a.t - b.t); }
+  }
+  rebuildSession();
+  renderResults();
+  renderRmResult();
+  saveRun();
+};
+
+function renderResults() {
+  if (!session) return;
+  const race = run.mode === "race";
+  const ord = order(), fastest = fastestPilot();
+  if (editing && !canEdit()) editing = false;
+  const tools = `<div class="res-tools">
+      ${editing && corrected() ? `<button class="ghost small" data-act="reset">${t("res.reset")}</button>` : ""}
+      <button class="${editing ? "primary" : "ghost"} small" data-act="edit"${canEdit() ? "" : " disabled"}>${t(editing ? "res.editDone" : "res.edit")}</button></div>`;
+  let html = `<div class="res-head"><h2>${t(race ? "res.race" : "res.practice")}${corrected() ? `<span class="tag">${t("res.corrected")}</span>` : ""}</h2>${tools}</div>
+    ${editing ? `<p class="muted edit-hint">${t("res.editHint")}</p>` : !canEdit() ? `<p class="muted edit-hint">${t("res.editLocked")}</p>` : ""}
+    <table class="summary"><tr><th>${t("res.pos")}</th><th>${t("res.pilot")}</th><th class="num">${t("res.laps")}</th>
+    ${race ? `<th class="num">${t("res.holeshot")}</th><th class="num">${t("res.total")}</th>` : ""}<th class="num">${t("res.best")}</th><th class="num">${t("res.avg")}</th></tr>`;
+  ord.forEach((i, place) => {
+    const p = run.pilots[i], s = session.pilots[i], laps = s.laps;
+    const avg = laps.length ? laps.reduce((a, b) => a + b, 0) / laps.length : null;
+    html += `<tr style="--c:${COLORS[i]}"><td class="p"><span>${place + 1}</span></td>
+      <td class="nm">${escapeHtml(p.name)}<small>${channelName(p.mhz)}</small></td>
+      <td class="num">${laps.length}</td>
+      ${race ? `<td class="num">${passTimes[i].length && session.goT !== null ? formatLap(passTimes[i][0] - session.goT) : "–"}</td>` : ""}
+      ${race ? `<td class="num">${s.finished ? formatLap(s.finishT - session.goT) : "–"}</td>` : ""}
+      <td class="num${i === fastest && run.pilots.length > 1 ? " fastest" : ""}">${formatLap(s.best)}</td>
+      <td class="num">${formatLap(avg)}</td></tr>`;
+  });
+  html += `</table><div class="details"><h2>${t("res.details")}</h2><div class="results-grid">`;
+  ord.forEach(i => {
+    const p = run.pilots[i];
+    html += `<div class="pilot-result" style="--c:${COLORS[i]}"><h3>${escapeHtml(p.name)}</h3>${editing ? editRows(i) : viewRows(i)}</div>`;
+  });
+  $("resultsCard").innerHTML = html + "</div></div>";
+  $("resultsCard").classList.toggle("editing", editing);
+}
+
+function saveCsv() {
+  // lap 0 = holeshot (race: GO to the first crossing)
+  const rows = ["pilot,channel,mhz,lap,lap_s,type"];
+  run.pilots.forEach((p, i) => {
+    const pre = `"${p.name.replace(/"/g, '""')}",${channelName(p.mhz)},${p.mhz}`;
+    if (run.mode === "race" && passTimes[i].length && session.goT !== null) rows.push(`${pre},0,${(passTimes[i][0] - session.goT).toFixed(3)},holeshot`);
+    session.pilots[i].laps.forEach((x, k) => rows.push(`${pre},${k + 1},${x.toFixed(3)},lap`));
+  });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([rows.join("\n") + "\n"], { type: "text/csv" }));
+  a.download = `laps-${new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)}.csv`;
+  a.click();
+}
+
+// ---- the last run, kept on this computer ------------------------------------------------------
+// Saved on every pass, at the end, on corrections and on sending: a reload, a
+// crashed browser or "change setup" doesn't lose a heat that still has to be sent.
+const LAST_KEY = "fpvsbg.lastRun";
+function saveRun(ended) {
+  if (!session || !run) return;
+  let prev = null;
+  try { prev = JSON.parse(localStorage.getItem(LAST_KEY)); } catch (e) {}
+  const data = { v: 1, no: runNo, savedAt: Date.now(), ended: ended ?? (prev?.no === runNo ? prev.ended : true),
+    run, goT: session.goT, allPasses, runAssignment, runSent, runEndedAt };
+  try { localStorage.setItem(LAST_KEY, JSON.stringify(data)); } catch (e) {}
+}
+function loadRun() {
+  try { const d = JSON.parse(localStorage.getItem(LAST_KEY)); return d?.v === 1 && d.run && Array.isArray(d.allPasses) ? d : null; } catch (e) { return null; }
+}
+function restoreRun() {
+  const d = loadRun();
+  if (!d || running) return;
+  run = d.run;
+  allPasses = d.allPasses;
+  runAssignment = d.runAssignment;
+  runSent = d.runSent;
+  runEndedAt = d.runEndedAt || d.savedAt;
+  runNo++;
+  session = new Session({ mode: run.mode, laps: run.laps, pilots: run.pilots.length });
+  if (d.goT !== null && d.goT !== undefined) session.go(d.goT);
+  rebuildSession();
+  editing = false;
+  lastCanEdit = null;
+  saveRun(d.ended);
+  notice(null);
+  renderResults();
+  renderRmResult();
+  show("scrResults");
+}
+function renderRestore() {
+  const d = !running && loadRun();
+  $("restoreBar").hidden = !d;
+  if (!d) return;
+  const what = d.runAssignment ? heatTitle(d.runAssignment)
+    : d.run.mode === "race" ? (d.run.laps === 1 ? t("run.race1") : t("run.race", { n: d.run.laps })) : t("run.practice");
+  const time = new Date(d.savedAt).toLocaleString(lang === "de" ? "de-DE" : "en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" });
+  $("restoreText").textContent = t("last.text", { what, time });
+  const sent = d.runSent && rm.outbox.find(x => x.id === d.runSent);
+  $("restoreNote").textContent = [!d.ended && t("last.partial"), d.runAssignment && (!sent || sent.state === "failed") && t("last.unsent")].filter(Boolean).join(" · ");
+}
+$("btnRestore").onclick = restoreRun;
+
+// ---- race manager (FPVOOE timing interface) -----------------------------------------------
+const rm = new RaceManager();
+if (window.__rmSimBase && rm.cfg.base === DEFAULT_BASE) rm.cfg.base = window.__rmSimBase;   // ?sim: simulated race manager
+let ignoredAssignment = null;   // "use manually" for this heat
+let runAssignment = null, runStartedAt = 0, runEndT = null, runEndedAt = 0, runSent = null;
+
+function linked() { return !!rm.assignment && rm.assignment.assignmentId !== ignoredAssignment && rm.assignment.slots.length <= MAX_PILOTS; }
+
+// A new heat from the race manager: its pilots go onto the channel slots, in
+// slot order, so slot k reports back as slot k (spec §8: identity is the
+// pilot profile id, which stays with the slot).
+function applyAssignment() {
+  const a = rm.assignment;
+  if (!a || running || a.assignmentId === ignoredAssignment) return;
+  if (a.slots.length > MAX_PILOTS) { notice("rm.tooMany", true, { n: a.slots.length, max: MAX_PILOTS }); return; }
+  cfg.pilots = a.slots.map(s => ({ name: s.displayName, mhz: s.frequencyMHz, pilotProfileId: s.pilotProfileId, slot: s.slot }));
+  cfg.mode = "race";
+  const lapsPerHeat = a.heat?.format?.lapsPerHeat ?? a.format?.lapsPerHeat;
+  if (lapsPerHeat) cfg.laps = lapsPerHeat;
+  a.slots.forEach(s => rememberName(s.displayName));
+  picked = null;
+  save();
+  applyChannels();
+  if (!$("scrSetup").hidden) renderSetup();
+  if (!$("scrResults").hidden) renderRmResult();
+}
+
+function heatTitle(a) { return t("rm.heatN", { n: a.heat?.heatNumber ?? "?" }) + (a.heat?.roundName ? " · " + a.heat.roundName : ""); }
+
+function rmStatusText() {
+  const s = rm.statusInfo || { state: "off" };
+  if (!rm.cfg.enabled) return ["", ""];
+  const queued = rm.outbox.filter(x => x.state === "queued").length;
+  let text = s.key ? t(s.key, s.vars) : t("rm.connecting");
+  if (s.state === "ready") text += " · " + (rm.assignment ? heatTitle(rm.assignment) : t("rm.noHeat"));
+  if (queued) text += " · " + t("rm.queued", { n: queued });
+  return [text, s.state === "connecting" ? "wait" : s.state];
+}
+
+function renderRm() {
+  $("chkRm").checked = rm.cfg.enabled;
+  $("rmBody").hidden = !rm.cfg.enabled;
+  if (document.activeElement !== $("rmToken")) $("rmToken").value = rm.cfg.token;
+  if (document.activeElement !== $("rmBase")) $("rmBase").value = rm.cfg.base;
+  const [text, cls] = rmStatusText();
+  $("rmStatus").textContent = text;
+  $("rmStatus").className = "rm-status " + cls;
+  const on = linked();
+  $("heatBanner").hidden = !on;
+  $("setupPilots").classList.toggle("linked", on);
+  if (on) {
+    const a = rm.assignment;
+    $("heatTitle").textContent = heatTitle(a);
+    $("heatSub").textContent = [a.race?.name, t("rm.laps", { n: a.heat?.format?.lapsPerHeat ?? a.format?.lapsPerHeat ?? cfg.laps })].filter(Boolean).join(" · ");
+  }
+  const canRelink = rm.assignment && rm.assignment.assignmentId === ignoredAssignment;
+  $("btnRelink").hidden = !canRelink;
+  if (canRelink) $("btnRelink").textContent = t("rm.relink", { heat: heatTitle(rm.assignment) });
+}
+
+function renderRmResult() {
+  const a = runAssignment;
+  $("rmResult").hidden = !a || !session;
+  if (!a || !session) { $("btnAgain").textContent = t("res.again"); return; }
+  $("rmResultHeat").textContent = heatTitle(a);
+  const item = runSent && rm.outbox.find(x => x.id === runSent);
+  const empty = passTimes.every(l => !l.length);   // nobody crossed the gate: nothing to report
+  $("btnRmSend").hidden = empty || (!!item && item.state !== "failed" && item.state !== "rejected");
+  $("btnRmSend").textContent = t(item ? "rm.sendAgain" : "rm.send");
+  let text = "", cls = "";
+  if (!item && empty) { text = t("rm.nothingToSend"); cls = "error"; }
+  else if (!item) { text = t("rm.notSent"); cls = "wait"; }
+  else if (item.state === "queued") { text = t(item.error === "rm.badToken" ? "rm.badToken" : "rm.willResend"); cls = "offline"; }
+  else if (item.state === "candidate") { text = t("rm.candidate"); cls = "wait"; }
+  else if (item.state === "accepted") { text = t("rm.accepted"); cls = "ok"; }
+  else if (item.state === "superseded") { text = t("rm.superseded"); cls = "error"; }
+  else if (item.state === "rejected") { text = t("rm.rejectedByDirector") + (item.review?.rejectionReason ? ` „${item.review.rejectionReason}“` : ""); cls = "error"; }
+  else if (item.state === "expired") { text = t("rm.closed"); cls = "error"; }
+  else if (item.state === "failed") { text = t(item.error || "rm.rejected") + (item.detail ? ` (${item.detail})` : ""); cls = "error"; }
+  else { text = item.state; }
+  if (item?.state === "candidate" && item.needsDecision) text += " · " + t("rm.needsDecision");
+  $("rmResultStatus").textContent = text;
+  $("rmResultStatus").className = "rm-status " + cls;
+  // The next heat is already waiting: "go again" flies that one.
+  const next = linked() && rm.assignment.assignmentId !== a.assignmentId;
+  $("btnAgain").textContent = next ? t("rm.startNext", { heat: heatTitle(rm.assignment) }) : t("res.again");
+}
+
+rm.addEventListener("status", () => { if (!$("scrSetup").hidden) renderRm(); });
+rm.addEventListener("assignment", () => {
+  applyAssignment();
+  if (!$("scrSetup").hidden) renderSetup();
+  if (!$("scrResults").hidden) renderRmResult();
+});
+let lastCanEdit = null;
+rm.addEventListener("outbox", () => {
+  if (!$("scrResults").hidden) {
+    renderRmResult();
+    if (canEdit() !== lastCanEdit) { lastCanEdit = canEdit(); renderResults(); }   // sent, or back from the director
+  }
+  if (!$("scrSetup").hidden) renderRm();
+});
+
+$("chkRm").onchange = e => { rm.cfg.enabled = e.target.checked; rm.saveCfg(); rm.start(); renderSetup(); };
+$("rmToken").onchange = e => { rm.cfg.token = e.target.value.trim(); rm.saveCfg(); rm.start(); };
+$("rmBase").onchange = e => { rm.cfg.base = e.target.value.trim() || DEFAULT_BASE; rm.saveCfg(); rm.start(); };
+$("btnUnlink").onclick = () => { ignoredAssignment = rm.assignment?.assignmentId; renderSetup(); };
+$("btnRelink").onclick = () => { ignoredAssignment = null; applyAssignment(); renderSetup(); };
+$("btnRmSend").onclick = () => {
+  if (!runAssignment || !session || passTimes.every(l => !l.length)) return;
+  editing = false;
+  const body = buildEvidence({ assignment: runAssignment, session, passTimes, order: order(), endedAt: runEndedAt });
+  runSent = rm.report(runAssignment, body).id;
+  renderResults();
+  renderRmResult();
+  saveRun();
+};
+
+// ---- movable tiles on the setup screen ------------------------------------------------------
+// Grab the handle on top of a tile and drop it in either column; the order is kept
+// on this computer. Double-click a handle: back to the default order.
+var LAYOUT_KEY = "fpvsbg.layout";   // var: show() may run before this block
+var TILES = { pilots: "setupPilots", rm: "rmCard", options: "setupOptions", signal: "signalCard" };
+var DEFAULT_LAYOUT = [["pilots", "signal"], ["rm", "options"]];
+var layout = (() => {
+  try {
+    const l = JSON.parse(localStorage.getItem(LAYOUT_KEY));
+    const all = l.flat();
+    if (Array.isArray(l) && l.length === 2 && all.length === Object.keys(TILES).length && Object.keys(TILES).every(k => all.includes(k))) return l;
+  } catch (e) {}
+  return DEFAULT_LAYOUT.map(c => [...c]);
+})();
+const tileCols = () => [...$("scrSetup").querySelectorAll(":scope > .tile-col")];
+
+function applyLayout() {
+  if (!layout) return;
+  const cols = tileCols();
+  layout.forEach((ids, c) => ids.forEach(k => cols[c].insertBefore($(TILES[k]), cols[c].querySelector(":scope > .tile-end"))));
+}
+function saveLayout() {
+  layout = tileCols().map(c => [...c.querySelectorAll(":scope > .tile")].map(el => el.dataset.tile));
+  try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch (e) {}
+}
+
+let tileDrag = null;
+function tileDown(e) {
+  if (e.button !== 0 || $("scrSetup").hidden) return;
+  e.preventDefault();
+  const tile = e.currentTarget.closest(".tile"), r = tile.getBoundingClientRect();
+  const ph = document.createElement("div");
+  ph.className = "tile-ph";
+  ph.style.height = r.height + "px";
+  tile.parentNode.insertBefore(ph, tile);
+  Object.assign(tile.style, { position: "fixed", left: r.left + "px", top: r.top + "px", width: r.width + "px", zIndex: 40 });
+  tile.classList.add("dragging");
+  document.body.classList.add("tiles-dragging");
+  tileDrag = { tile, ph, dx: e.clientX - r.left, dy: e.clientY - r.top };
+  e.currentTarget.setPointerCapture(e.pointerId);
+}
+function tileMove(e) {
+  if (!tileDrag) return;
+  const { tile, ph, dx, dy } = tileDrag;
+  tile.style.left = e.clientX - dx + "px";
+  tile.style.top = e.clientY - dy + "px";
+  // the column nearest to the pointer, then the place among its tiles
+  let col = null, best = Infinity;
+  for (const c of tileCols()) {
+    const r = c.getBoundingClientRect();
+    const d = Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom));
+    if (d < best) { best = d; col = c; }
+  }
+  const before = [...col.querySelectorAll(":scope > .tile")].filter(t => t !== tile)
+    .find(t => { const r = t.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; }) || col.querySelector(":scope > .tile-end");
+  if (ph.parentNode !== col || ph.nextElementSibling !== before) col.insertBefore(ph, before);
+  // keep the page scrolling when dragging to the edge
+  if (e.clientY < 60) window.scrollBy(0, -12); else if (e.clientY > innerHeight - 60) window.scrollBy(0, 12);
+}
+function tileUp() {
+  if (!tileDrag) return;
+  const { tile, ph } = tileDrag;
+  ph.replaceWith(tile);
+  Object.assign(tile.style, { position: "", left: "", top: "", width: "", zIndex: "" });
+  tile.classList.remove("dragging");
+  document.body.classList.remove("tiles-dragging");
+  tileDrag = null;
+  saveLayout();
+}
+for (const [k, id] of Object.entries(TILES)) {
+  const el = $(id);
+  el.classList.add("tile");
+  el.dataset.tile = k;
+  const grip = document.createElement("div");
+  grip.className = "grip";
+  grip.dataset.i18nTitle = "tiles.drag";
+  grip.addEventListener("pointerdown", tileDown);
+  grip.addEventListener("pointermove", tileMove);
+  grip.addEventListener("pointerup", tileUp);
+  grip.addEventListener("pointercancel", tileUp);
+  grip.addEventListener("dblclick", () => { layout = DEFAULT_LAYOUT.map(c => [...c]); try { localStorage.removeItem(LAYOUT_KEY); } catch (e) {} applyLayout(); });
+  el.prepend(grip);
+}
+applyLayout();
+
+// ---- community look: the welcome dialog ---------------------------------------------------
+// Shown on the very first start (nothing stored yet) and on a click on the
+// picture at the top left. Every change shows at once, behind the dialog too.
+const Brand = window.RaceBrand;
+let brandDraft = null, brandBefore = null;
+
+for (const c of Brand.PRESETS) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.dataset.c = c;
+  b.style.background = `linear-gradient(135deg, ${c}, #000 140%)`;
+  b.setAttribute("aria-label", c);
+  b.onclick = () => { brandDraft.color = c; renderBrandDraft(); };
+  $("brandSwatches").insertBefore(b, $("brandSwatches").lastElementChild);
+}
+
+function openBrand(first) {
+  brandBefore = Brand.load();
+  brandDraft = { ...(brandBefore || { name: "", image: "", color: Brand.DEFAULT_COLOR }) };
+  $("brandTitle").dataset.i18n = first ? "brand.welcome" : "brand.title";
+  $("brandCancel").hidden = first;
+  $("brandNameIn").value = brandDraft.name;
+  $("brandErr").textContent = "";
+  applyI18n($("brandDlg"));
+  renderBrandDraft();
+  $("brandDlg").hidden = false;
+  $("brandNameIn").focus();
+}
+function closeBrand() { $("brandDlg").hidden = true; brandDraft = null; }
+function renderBrandDraft() {
+  const d = brandDraft;
+  Brand.apply(d);
+  const pv = $("brandPrevAvatar");
+  pv.style.backgroundImage = d.image ? `url("${d.image}")` : "";
+  pv.textContent = d.image ? "" : Brand.initials(d.name);
+  $("brandPrevName").textContent = d.name ? d.name + " " : "";
+  $("brandClear").hidden = !d.image;
+  for (const b of $("brandSwatches").querySelectorAll("button")) b.classList.toggle("on", b.dataset.c.toLowerCase() === d.color.toLowerCase());
+  $("brandCustom").value = d.color;
+}
+$("btnBrand").onclick = () => { if (!running) openBrand(false); };
+$("brandNameIn").oninput = e => { brandDraft.name = e.target.value.slice(0, 24); renderBrandDraft(); };
+$("brandCustom").oninput = e => { brandDraft.color = e.target.value; renderBrandDraft(); };
+$("brandPick").onclick = () => $("brandFile").click();
+$("brandClear").onclick = () => { brandDraft.image = ""; renderBrandDraft(); };
+$("brandFile").onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  try { brandDraft.image = await Brand.readImage(file); $("brandErr").textContent = ""; }
+  catch (err) { $("brandErr").textContent = t("brand.badImage"); }
+  renderBrandDraft();
+};
+$("brandSave").onclick = () => {
+  brandDraft.name = brandDraft.name.trim();
+  if (!Brand.save(brandDraft)) { $("brandErr").textContent = t("brand.saveFailed"); return; }
+  Brand.apply(brandDraft);
+  closeBrand();
+};
+$("brandCancel").onclick = () => { Brand.apply(brandBefore); closeBrand(); };
+$("brandDlg").addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("brandCancel").hidden) { e.stopPropagation(); $("brandCancel").click(); }
+  if (e.key === "Enter" && e.target === $("brandNameIn")) $("brandSave").click();
+});
+
+// ---- language -------------------------------------------------------------------------------
+function renderLanguage() {
+  applyI18n();
+  renderConn();
+  renderNotice();
+  $("signalToggleLabel").textContent = $("signalBody").hidden ? t("sig.show") : t("sig.hide");
+  if (!$("scrSetup").hidden) renderSetup();
+  if (session) $("runWhat").textContent = runTitle();
+  if (!$("scrResults").hidden) { renderResults(); renderRmResult(); }
+  if (!$("noUsb").hidden) $("noUsb").textContent = noUsbText(whyNoTransport());
+}
+for (const b of document.querySelectorAll("[data-lang]")) b.onclick = () => { setLang(b.dataset.lang); renderLanguage(); };
+
+// ---- wiring ---------------------------------------------------------------------------------
+$("btnToggleGraph").onclick = () => {
+  const open = $("signalBody").hidden;
+  $("signalBody").hidden = !open;
+  $("btnToggleGraph").setAttribute("aria-expanded", String(open));
+  $("signalToggleLabel").textContent = open ? t("sig.hide") : t("sig.show");
+  if (open) graphs.forEach((g, i) => g.draw(nowChip(), detectors[i]));
+};
+$("btnSignalHelp").onclick = () => {
+  const open = $("signalHelp").hidden;
+  $("signalHelp").hidden = !open;
+  $("btnSignalHelp").setAttribute("aria-expanded", String(open));
+};
+$("btnConnect").onclick = () => link.connect();
+$("btnStart").onclick = start;
+$("btnStop").onclick = requestStop;
+// Keys for the race director: Space starts (setup), Esc stops (twice) or aborts the countdown.
+document.addEventListener("keydown", e => {
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || !$("brandDlg").hidden) return;
+  if (e.key === "Escape" && running) { e.preventDefault(); requestStop(); }
+  else if (e.key === " " && !running && !scanning && !tileDrag && !$("scrSetup").hidden && !e.target.closest?.("input, select, textarea")) {
+    e.preventDefault();
+    start();
+  }
+});
+$("btnAgain").onclick = () => { applyAssignment(); start(); };
+$("btnSetup").onclick = () => { applyAssignment(); show("scrSetup"); renderSetup(); };
+$("btnCsv").onclick = saveCsv;
+link.addEventListener("text", e => {
+  const m = /firmware (\S+)/.exec(e.detail);
+  if (m && /^1\.(0|1|2\.[0-2])\b/.test(m[1])) notice("fw.old", false, { v: m[1].split("+")[0] });
+});
+
+renderLanguage();
+Brand.apply();
+if (!Brand.load()) openBrand(true);   // first start on this computer
+rm.start();
+if (!link.kind) {
+  $("noUsb").textContent = noUsbText(whyNoTransport());
+  $("noUsb").hidden = false;
+  $("btnConnect").disabled = true;
+} else {
+  link.watch();
+  link.autoConnect();
+}
+</script>
+</body>
+</html>

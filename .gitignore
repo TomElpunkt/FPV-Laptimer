@@ -1,0 +1,15 @@
+# macOS / exFAT-Laufwerke
+.DS_Store
+._*
+
+# lokale Sicherungen und gebaute Pakete
+_backup-*/
+dist/
+*.zip
+
+# eigenes Community-Bild: wird im Timer über das Willkommensfenster gesetzt,
+# nicht mit ausgeliefert
+web/assets/fpvsbg-avatar.png
+
+# Claude-Code-Einstellungen dieses Rechners
+.claude/settings.local.json
