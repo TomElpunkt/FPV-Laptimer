@@ -91,6 +91,8 @@ export class RaceManager extends EventTarget {
     this.stop();
     if (!this.cfg.enabled) return;
     if (!this.cfg.token.trim()) { this.status("error", "rm.noToken"); return; }
+    // The token travels in every request: never over plain http.
+    if (!/^https:\/\/[^/\s]+/i.test(this.cfg.base) && this.cfg.base !== window.__rmSimBase) { this.status("error", "rm.needHttps"); return; }
     const loop = ++this._loop;
     this.run(loop);
   }

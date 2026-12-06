@@ -20,7 +20,7 @@ const TEXT = {
     "connect.step2": "„Empfänger verbinden“ drücken und den C5 aus der Liste wählen",
     "connect.step3": "Beim nächsten Mal verbindet er sich automatisch",
     "connect.button": "Empfänger verbinden",
-    "connect.offline": "Läuft komplett offline – es wird nichts hochgeladen.",
+    "connect.offline": "Läuft offline. Ins Internet geht nur, was du selbst an den Race Manager sendest.",
 
     "setup.title": "Session einrichten",
     "setup.lead": "Piloten, Kanäle und Modus wählen. Mit dem RSSI-Graph prüfst du den Empfang.",
@@ -110,6 +110,7 @@ const TEXT = {
     "rm.noHeat": "kein Heat zugewiesen",
     "rm.offline": "Keine Verbindung zum Race Manager – versuche es weiter. Die Zeitnahme läuft lokal. (Bleibt das so, obwohl Internet da ist: Token prüfen.)",
     "rm.noToken": "Bitte den Zugangs-Token eintragen.",
+    "rm.needHttps": "Die API-Adresse muss mit https:// beginnen, sonst ginge der Token unverschlüsselt durchs Netz.",
     "rm.badToken": "Token ungültig oder abgelaufen. Im Race Manager einen neuen erzeugen.",
     "rm.modeOff": "Das Rennen steht im Race Manager nicht auf „Externer Timer“.",
     "rm.origin": "Zugriff von {origin} nicht erlaubt. Timer unter http://localhost:8765 öffnen.",
@@ -245,7 +246,7 @@ const TEXT = {
     "connect.step2": "Press “Connect receiver” and pick the C5 from the list",
     "connect.step3": "Next time it connects by itself",
     "connect.button": "Connect receiver",
-    "connect.offline": "Runs fully offline – nothing is uploaded.",
+    "connect.offline": "Runs offline. Only what you send to the Race Manager goes online.",
 
     "setup.title": "Set up your session",
     "setup.lead": "Choose pilots, channels and mode. Use the RSSI graph to check reception.",
@@ -335,6 +336,7 @@ const TEXT = {
     "rm.noHeat": "no heat assigned",
     "rm.offline": "Can't reach Race Manager – still trying. Timing runs locally. (If this stays although you are online: check the token.)",
     "rm.noToken": "Enter the access token.",
+    "rm.needHttps": "The API address must start with https://, otherwise the token would travel unencrypted.",
     "rm.badToken": "Token invalid or expired. Create a new one in Race Manager.",
     "rm.modeOff": "The race isn't set to “External timer” in Race Manager.",
     "rm.origin": "Access from {origin} not allowed. Open the timer at http://localhost:8765.",

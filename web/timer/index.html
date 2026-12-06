@@ -1316,7 +1316,8 @@ function saveCsv() {
   // lap 0 = holeshot (race: GO to the first crossing)
   const rows = ["pilot,channel,mhz,lap,lap_s,type"];
   run.pilots.forEach((p, i) => {
-    const pre = `"${p.name.replace(/"/g, '""')}",${channelName(p.mhz)},${p.mhz}`;
+    // A leading = + - @ would make Excel treat the name as a formula.
+    const pre = `"${p.name.replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}",${channelName(p.mhz)},${p.mhz}`;
     if (run.mode === "race" && passTimes[i].length && session.goT !== null) rows.push(`${pre},0,${(passTimes[i][0] - session.goT).toFixed(3)},holeshot`);
     session.pilots[i].laps.forEach((x, k) => rows.push(`${pre},${k + 1},${x.toFixed(3)},lap`));
   });

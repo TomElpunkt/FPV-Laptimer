@@ -9,7 +9,10 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$root = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'web'))
+$root = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'web')).TrimEnd('\')
+$rootPrefix = $root + '\'
+# Only requests addressed to this computer by name (protects against DNS rebinding).
+$allowedHosts = @("localhost:$Port", "127.0.0.1:$Port")
 $url = "http://localhost:$Port/timer/" + $(if ($Sim) { '?sim' } else { '' })
 
 $types = @{
@@ -27,7 +30,7 @@ function Open-Timer {
 }
 
 function Send-Response($stream, [int]$code, [string]$status, [string]$type, [byte[]]$body, [string]$extra = '') {
-  $head = "HTTP/1.1 $code $status`r`nContent-Type: $type`r`nContent-Length: $($body.Length)`r`nCache-Control: no-cache`r`nConnection: close`r`n$extra`r`n"
+  $head = "HTTP/1.1 $code $status`r`nContent-Type: $type`r`nContent-Length: $($body.Length)`r`nCache-Control: no-cache`r`nX-Content-Type-Options: nosniff`r`nX-Frame-Options: SAMEORIGIN`r`nReferrer-Policy: no-referrer`r`nConnection: close`r`n$extra`r`n"
   $h = [System.Text.Encoding]::ASCII.GetBytes($head)
   $stream.Write($h, 0, $h.Length)
   if ($body.Length) { $stream.Write($body, 0, $body.Length) }
@@ -55,7 +58,11 @@ function Handle-Client($client) {
     $stream = $client.GetStream()
     $reader = New-Object System.IO.StreamReader($stream, [System.Text.Encoding]::ASCII, $false, 4096, $true)
     $line = $reader.ReadLine()
-    while ($true) { $hdr = $reader.ReadLine(); if ($null -eq $hdr -or $hdr -eq '') { break } }
+    $hostName = ''
+    for ($n = 0; $n -lt 100; $n++) {
+      $hdr = $reader.ReadLine(); if ($null -eq $hdr -or $hdr -eq '') { break }
+      if ($hdr -match '^Host:\s*(\S+)\s*$') { $hostName = $Matches[1].ToLowerInvariant() }
+    }
     if (-not $line) { return }
 
     $parts = $line.Split(' ')
@@ -63,13 +70,20 @@ function Handle-Client($client) {
     $target = $parts[1]
     $path = [System.Uri]::UnescapeDataString(($target -split '\?')[0])
     $query = if ($target.Contains('?')) { $target.Substring($target.IndexOf('?')) } else { '' }
+    if ($allowedHosts -notcontains $hostName) {
+      Send-Response $stream 403 'Forbidden' 'text/plain' ([byte[]]@()); return
+    }
     if ($method -ne 'GET' -and $method -ne 'HEAD') {
       Send-Response $stream 405 'Method Not Allowed' 'text/plain' ([byte[]]@()); return
     }
 
+    # No control characters, drive letters, alternate streams or ".." segments.
+    if ($path -match '[\x00-\x1f:]' -or $path -match '(^|[\\/])\.\.([\\/]|$)') {
+      Send-Response $stream 403 'Forbidden' 'text/plain' ([byte[]]@()); return
+    }
     $rel = $path.TrimStart('/').Replace('/', '\')
     $full = if ($rel) { [System.IO.Path]::GetFullPath((Join-Path $root $rel)) } else { $root }
-    if (-not $full.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase)) {
+    if ($full -ne $root -and -not $full.StartsWith($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
       Send-Response $stream 403 'Forbidden' 'text/plain' ([byte[]]@()); return
     }
     if (Test-Path -LiteralPath $full -PathType Container) {
