@@ -1,6 +1,7 @@
 # Ein Tag wie v1.0.0 pushen → GitHub baut das Windows- und das macOS-ZIP und
 # hängt beide an ein Release. Von Hand starten (Actions → Run workflow) baut
-# nur die ZIPs zum Herunterladen, ohne Release.
+# nur die ZIPs zum Herunterladen, ohne Release. Tags mit Bindestrich
+# (z. B. v1.0.0-beta.1) werden als Vorabversion (Pre-release) markiert.
 name: Pakete bauen
 
 on:
@@ -28,3 +29,4 @@ jobs:
         with:
           files: dist/*.zip
           generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}

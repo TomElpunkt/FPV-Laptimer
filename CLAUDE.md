@@ -50,6 +50,5 @@ Der Timer muss über localhost laufen (ES-Module, Web Serial):
 - STOP nur mit Rückfrage (zweimal drücken / Esc zweimal), Leertaste startet im Setup, Esc im Countdown bricht ab (dann kein Ergebnis, nichts zu senden).
 
 ## Offen
-- GitHub: https://github.com/TomElpunkt/FPV-Laptimer (privat, kein Fork, Branch main). Commits als TomElpunkt mit noreply-Adresse (nur in diesem Repo konfiguriert). `gh` ist angemeldet. Nach dem Windows-Test ggf. öffentlich stellen und Tag `v1.0.0` → Release mit beiden ZIPs.
+- GitHub: https://github.com/TomElpunkt/FPV-Laptimer (privat, kein Fork, Branch main). Commits als TomElpunkt mit noreply-Adresse (nur in diesem Repo konfiguriert). `gh` ist angemeldet. Windows-Test erfolgreich (06.12.2026). Vorabversion `v1.0.0-beta.1` veröffentlicht (Tags mit „-“ = Pre-release). Später: ggf. öffentlich stellen und Tag `v1.0.0`.
 - Altes Offline-ZIP `../FPVGate-Timer-offline.zip` ist überholt – ersetzt durch `scripts/package.sh`.
-- Windows-Starter auf echtem Windows testen.
