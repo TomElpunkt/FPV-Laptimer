@@ -56,7 +56,7 @@ Race Manager (echt)
 -------------------
 Server-Adresse ist voreingestellt auf Jakobs Testsystem
 https://test-racemanager.fpvooe.com/api/timing/v1 (im Setup unter
-"Server-Adresse" änderbar). Den Token bekommst du im Race Manager unter
+"API-Adresse" änderbar). Den Token bekommst du im Race Manager unter
 "Zeitnahme-Provider". Der Timer muss unter http://localhost:8765 laufen
 (nicht 127.0.0.1), sonst lehnt der Race Manager den Zugriff ab.
 

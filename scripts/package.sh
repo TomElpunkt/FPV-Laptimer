@@ -23,7 +23,7 @@ stage() {
   mkdir -p "$dir"
   # die Web-App, ohne macOS-Reste und ohne eigenes Community-Bild
   rsync -a --exclude '._*' --exclude '.DS_Store' --exclude 'assets/fpvsbg-avatar.png' web "$dir/"
-  cp LICENSE.txt LIESMICH.txt README.md "$dir/"
+  cp LICENSE.txt LIESMICH.txt README.md README.en.md "$dir/"
   for f in "$@"; do cp -R "$f" "$dir/"; done
   find "$dir" \( -name '._*' -o -name '.DS_Store' \) -delete
   find "$dir" -type d -exec chmod 755 {} +

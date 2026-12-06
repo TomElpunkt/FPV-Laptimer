@@ -1,3 +1,5 @@
+[English](README.en.md) · **Deutsch**
+
 # RaceTimer – FPV-Rundenzeiten mit dem ESP32-C5
 
 Ein Rundentimer für FPV-Rennen, der komplett im Browser läuft. Ein ESP32-C5 mit
@@ -50,8 +52,8 @@ unter `http://localhost:8766/timer/?sim`.
 
 Im Setup unter „Race Manager“ den Zugangs-Token des Zeitnahme-Providers eintragen.
 Der Token bleibt im Browser dieses Rechners und gehört nie in ein Repository.
-Voreingestellt ist das FPVOOE-Testsystem. Die Server-Adresse lässt sich unter
-„Server-Adresse“ ändern. Der Race Manager akzeptiert nur Anfragen von
+Voreingestellt ist das FPVOOE-Testsystem. Die Adresse lässt sich unter
+„API-Adresse“ ändern. Der Race Manager akzeptiert nur Anfragen von
 `http://localhost:8765` und `http://localhost:8766`, nicht von `127.0.0.1`.
 
 ## Aufbau
@@ -87,11 +89,3 @@ CC BY-NC-SA 4.0 (nicht-kommerziell, Weitergabe unter gleichen Bedingungen), sieh
 [LICENSE.txt](LICENSE.txt). Basiert auf FPVGate C5MK von Louis Hitchcock. Der Hinweis
 „powered by FPVGate“ bleibt in der Oberfläche stehen. Schriften: IBM Plex, SIL Open
 Font License (`web/assets/OFL.txt`).
-
----
-
-**English:** RaceTimer is a browser-based FPV lap timer for an ESP32-C5 running the
-C5MK firmware over USB (Web Serial). Download the Windows or macOS ZIP from Releases,
-run `Start-Timer.bat` / `Start-Timer.command`, and set your community name, picture
-and colour on first start. Switch the UI to English with the EN button. Licence:
-CC BY-NC-SA 4.0, based on FPVGate C5MK by Louis Hitchcock.

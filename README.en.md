@@ -1,0 +1,99 @@
+**English** · [Deutsch](README.md)
+
+# RaceTimer – FPV lap times with the ESP32-C5
+
+A lap timer for FPV racing that runs entirely in the browser. An ESP32-C5 with
+[C5MK firmware](https://github.com/LouisHitchcock/FPVGateC5MK) is plugged into a
+laptop over USB and measures the signal strength of up to four quads. Gate-pass
+detection, lap counting and the interface all run in the browser. An internet
+connection is only needed for the optional Race Manager link.
+
+*powered by [FPVGate](https://fpvgate.xyz)* – a fork of FPVGate C5MK by Louis Hitchcock.
+
+## Features
+
+- Practice (open-ended laps) and race (3-2-1-GO, holeshot, first to N laps) for 1–4 pilots
+- Live leaderboard with current, last and best lap and gaps, plus spoken lap times
+- Lap corrections on the results: remove a false pass or split a lap where a pass was missed
+- The last run is saved and survives a browser restart
+- Results as CSV (including the holeshot)
+- RSSI graph with adjustable thresholds; "Find my quad" finds the channel
+- Pilot roster you drag onto the channels, import and export as JSON
+- Link to the FPVOOE Race Manager (Timing API v1): fetch the heat, report the result
+- German and English interface
+- **Your own look:** on first start you set your community name, profile picture and
+  background colour. Change it any time by clicking the picture at the top left.
+
+## Download and start
+
+Two packages are available under **[Releases](../../releases)**:
+
+| Package | For | Start |
+|---|---|---|
+| `RaceTimer-Windows-….zip` | Windows 10/11 with Edge or Chrome | double-click `Start-Timer.bat` |
+| `RaceTimer-macOS-….zip` | macOS with Chrome or Edge | double-click `Start-Timer.command` |
+
+1. Unzip the package and connect the ESP32-C5 with a USB data cable.
+2. Double-click the starter. A small window with the local web server opens, and the
+   timer opens at `http://localhost:8765/timer/`.
+3. On first start, choose your community's name, picture and colour.
+4. Click "Connect receiver" and select the C5.
+
+Safari can't talk to USB devices, so you need Chrome or Edge.
+More details, and help with Windows SmartScreen or macOS Gatekeeper, are in
+[LIESMICH.txt](LIESMICH.txt) (German).
+
+**First start on Windows:** if SmartScreen says "Windows protected your PC", click
+"More info" → "Run anyway". For spoken lap times in German, Windows needs a German
+voice (Settings → Time & language → Language → add German).
+
+**First start on macOS:** if macOS refuses to open `Start-Timer.command` ("unverified
+developer"), right-click it → Open → Open, or allow it under System Settings → Privacy
+& Security.
+
+### Try it without hardware
+
+`Start-Simulator.bat` or `Start-Simulator.command` starts the timer with a simulated
+receiver (four virtual quads) and a simulated Race Manager at
+`http://localhost:8766/timer/?sim`.
+
+## Race Manager
+
+Enter the timing provider's access token in the setup under "Race Manager". The token
+stays in this computer's browser and never belongs in a repository. The FPVOOE test
+system is preset; change it under "API address". The Race Manager only accepts
+requests from `http://localhost:8765` and `http://localhost:8766`, not from `127.0.0.1`.
+
+## Project layout
+
+```
+web/timer/index.html     interface, flow, CSS
+web/timer/i18n.js        all texts (German/English)
+web/timer/brand.js       community look (name, picture, colour)
+web/timer/racemanager.js Race Manager link (Timing API v1)
+web/laps.js              gate-pass detection and lap counting
+web/c5mk-link.js         USB connection to the C5 (Web Serial)
+web/dev/                 simulators for the C5 and the Race Manager
+Start-Timer.ps1/.bat     Windows: local web server (PowerShell)
+mac/server.pl            macOS: local web server (Perl)
+scripts/package.sh       builds both ZIPs into dist/
+```
+
+No build step: edit a file and press F5 in the timer.
+
+## Building the packages
+
+```bash
+scripts/package.sh 1.0.0
+```
+
+creates `dist/RaceTimer-Windows-1.0.0.zip` and `dist/RaceTimer-macOS-1.0.0.zip`, plus the
+same contents unzipped in `dist/RaceTimer-Windows/` and `dist/RaceTimer-macOS/`.
+On GitHub the workflow `.github/workflows/release.yml` does this: push a tag such as
+`v1.0.0` and both ZIPs are attached to the release.
+
+## Licence
+
+CC BY-NC-SA 4.0 (non-commercial, share alike); see [LICENSE.txt](LICENSE.txt). Based on
+FPVGate C5MK by Louis Hitchcock. The "powered by FPVGate" notice stays in the interface.
+Fonts: IBM Plex, SIL Open Font License (`web/assets/OFL.txt`).
