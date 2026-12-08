@@ -55,6 +55,10 @@ developer"), right-click it → Open → Open, or allow it under System Settings
 
 Step by step as PDF: [English](docs/RaceTimer-Guide-EN.pdf) · [Deutsch](docs/RaceTimer-Anleitung-DE.pdf)
 
+### Antenna
+
+The antenna's 3D files are in [antenna/](antenna/) (STEP).
+
 ### Try it without hardware
 
 `Start-Simulator.bat` or `Start-Simulator.command` starts the timer with a simulated

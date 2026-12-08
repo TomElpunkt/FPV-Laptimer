@@ -46,6 +46,10 @@ Mehr Details und Hilfe bei Windows-SmartScreen oder macOS-Gatekeeper stehen in [
 
 Schritt für Schritt als PDF: [Deutsch](docs/RaceTimer-Anleitung-DE.pdf) · [English](docs/RaceTimer-Guide-EN.pdf)
 
+### Antenne
+
+Die 3D-Dateien der Antenne liegen im Ordner [antenna/](antenna/) (STEP).
+
 ### Ohne Hardware ausprobieren
 
 `Start-Simulator.bat` bzw. `Start-Simulator.command` startet den Timer mit einem
