@@ -40,7 +40,20 @@ Unter **[Releases](../../releases)** gibt es zwei Pakete:
 4. „Empfänger verbinden“ drücken und den C5 auswählen.
 
 Safari kann nicht mit USB-Geräten reden, deshalb braucht es Chrome oder Edge.
-Mehr Details und Hilfe bei Windows-SmartScreen oder macOS-Gatekeeper stehen in [LIESMICH.txt](LIESMICH.txt).
+Mehr Details und Hilfe bei Windows-SmartScreen stehen in [LIESMICH.txt](LIESMICH.txt).
+
+**Erster Start am Mac:** macOS blockt `Start-Timer.command` beim ersten Mal, weil die Datei
+aus dem Internet kommt und nicht von Apple beglaubigt ist. Seit macOS 15 (Sequoia) hilft
+Rechtsklick → Öffnen nicht mehr. Einmalig so freigeben:
+
+1. `Start-Timer.command` doppelklicken. Die Warnung mit **Fertig** schließen (nicht „In den Papierkorb“).
+2. **Systemeinstellungen → Datenschutz & Sicherheit** öffnen, ganz nach unten scrollen und bei
+   `Start-Timer.command` auf **Trotzdem öffnen** klicken. Mit **Trotzdem öffnen** und dem Passwort bestätigen.
+3. Dasselbe für `Start-Simulator.command`, falls du den Simulator nutzt.
+
+Oder im Terminal für den ganzen entpackten Ordner auf einmal: `xattr -dr com.apple.quarantine `
+tippen (mit Leerzeichen am Ende), den Ordner `RaceTimer-macOS` ins Fenster ziehen und Enter drücken.
+Das entfernt nur die Download-Markierung dieses Ordners, der Schutz von macOS bleibt an.
 
 ### Anleitung
 

@@ -24,11 +24,20 @@ USB-Geräten reden).
    Ein Terminal-Fenster geht auf und der Timer öffnet sich in Chrome/Edge.
    Terminal-Fenster offen lassen, solange der Timer läuft.
 
-Beim ersten Mal blockt macOS die Datei ("kann nicht geöffnet werden, da sie
-von einem nicht verifizierten Entwickler stammt"):
-  - Rechtsklick auf "Start-Timer.command" -> "Öffnen" -> "Öffnen", oder
-  - Systemeinstellungen -> Datenschutz & Sicherheit -> ganz unten "Trotzdem öffnen".
-Klappt beides nicht: Terminal öffnen, "bash " tippen (mit Leerzeichen),
+Beim ersten Mal blockt macOS die Datei, weil sie aus dem Internet kommt
+und nicht von Apple beglaubigt ist. Seit macOS 15 (Sequoia) hilft
+Rechtsklick -> "Öffnen" nicht mehr. Einmalig so freigeben:
+  1. "Start-Timer.command" doppelklicken, die Warnung mit "Fertig" schließen
+     (nicht "In den Papierkorb").
+  2. Systemeinstellungen -> Datenschutz & Sicherheit -> ganz nach unten
+     scrollen -> bei "Start-Timer.command" auf "Trotzdem öffnen" klicken,
+     nochmal "Trotzdem öffnen" und das Passwort eingeben.
+  3. Dasselbe für "Start-Simulator.command".
+Oder im Terminal für den ganzen Ordner auf einmal:
+  "xattr -dr com.apple.quarantine " tippen (mit Leerzeichen am Ende),
+  den Ordner "RaceTimer-macOS" ins Terminal ziehen und Enter drücken.
+  Das entfernt nur die Download-Markierung dieses Ordners.
+Klappt alles nicht: Terminal öffnen, "bash " tippen (mit Leerzeichen),
 die Datei ins Terminal ziehen und Enter drücken.
 
 Beim ersten Start

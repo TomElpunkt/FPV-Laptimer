@@ -47,9 +47,18 @@ More details, and help with Windows SmartScreen or macOS Gatekeeper, are in
 "More info" → "Run anyway". For spoken lap times in German, Windows needs a German
 voice (Settings → Time & language → Language → add German).
 
-**First start on macOS:** if macOS refuses to open `Start-Timer.command` ("unverified
-developer"), right-click it → Open → Open, or allow it under System Settings → Privacy
-& Security.
+**First start on macOS:** macOS blocks `Start-Timer.command` the first time, because it
+was downloaded and isn't notarized by Apple. Since macOS 15 (Sequoia), right-click → Open
+no longer helps. Do this once:
+
+1. Double-click `Start-Timer.command`. When the warning appears, click **Done** (not "Move to Trash").
+2. Open **System Settings → Privacy & Security**, scroll to the bottom and click **Open Anyway**
+   next to `Start-Timer.command`. Confirm with **Open Anyway** and your password.
+3. Do the same for `Start-Simulator.command` if you use it.
+
+Or in Terminal, for the whole unzipped folder at once: type `xattr -dr com.apple.quarantine `
+(with a space at the end), drag the `RaceTimer-macOS` folder into the window and press Enter.
+This only removes the download mark from this folder; Gatekeeper stays on.
 
 ### User guide
 
