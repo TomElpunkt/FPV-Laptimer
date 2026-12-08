@@ -42,6 +42,10 @@ Unter **[Releases](../../releases)** gibt es zwei Pakete:
 Safari kann nicht mit USB-Geräten reden, deshalb braucht es Chrome oder Edge.
 Mehr Details und Hilfe bei Windows-SmartScreen oder macOS-Gatekeeper stehen in [LIESMICH.txt](LIESMICH.txt).
 
+### Anleitung
+
+Schritt für Schritt als PDF: [Deutsch](docs/RaceTimer-Anleitung-DE.pdf) · [English](docs/RaceTimer-Guide-EN.pdf)
+
 ### Ohne Hardware ausprobieren
 
 `Start-Simulator.bat` bzw. `Start-Simulator.command` startet den Timer mit einem

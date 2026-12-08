@@ -51,6 +51,10 @@ voice (Settings → Time & language → Language → add German).
 developer"), right-click it → Open → Open, or allow it under System Settings → Privacy
 & Security.
 
+### User guide
+
+Step by step as PDF: [English](docs/RaceTimer-Guide-EN.pdf) · [Deutsch](docs/RaceTimer-Anleitung-DE.pdf)
+
 ### Try it without hardware
 
 `Start-Simulator.bat` or `Start-Simulator.command` starts the timer with a simulated
