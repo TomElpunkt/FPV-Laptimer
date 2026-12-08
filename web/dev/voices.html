@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>RaceTimer – Stimmen testen</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  body { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: #15171b; color: #e8e8ea; margin: 0; padding: 24px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p { color: #a9adb6; margin: 4px 0 14px; max-width: 760px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0 18px; }
+  select, input, button { font: inherit; background: #23262c; color: #e8e8ea; border: 1px solid #3a3e46; border-radius: 6px; padding: 6px 10px; }
+  input[type=text] { width: 360px; }
+  button { cursor: pointer; }
+  button.play { background: #2f6fd6; border-color: #2f6fd6; color: #fff; min-width: 74px; }
+  table { border-collapse: collapse; width: 100%; max-width: 1000px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #2b2e35; vertical-align: middle; }
+  th { color: #a9adb6; font-weight: 600; font-size: 13px; }
+  tr.novelty td { color: #6d717a; }
+  tr.current td:first-child::after { content: "  ← nimmt der Timer"; color: #e0a33a; font-size: 12px; }
+  .tag { font-size: 12px; padding: 1px 6px; border-radius: 4px; background: #2b2e35; color: #a9adb6; margin-left: 6px; }
+  .tag.good { background: #1f3b26; color: #7fd08f; }
+  .tag.net { background: #3b2f1f; color: #e0a33a; }
+  .empty { color: #e0a33a; }
+</style>
+</head>
+<body>
+<h1>Englische Stimmen testen</h1>
+<p>Hier sind alle englischen Stimmen, die dein Browser auf diesem Computer kennt. „Anhören“ spielt eine Rundenansage so ab, wie der Timer sie spricht (gleiche Geschwindigkeit). Sag mir dann einfach den <b>Namen</b> der Stimme, die dir am besten gefällt.</p>
+<p>Spaßstimmen (Albert, Bad News, Bubbles, Zarvox …) sind ausgegraut. Mehr und bessere Stimmen bekommst du am Mac unter Systemeinstellungen → Bedienungshilfen → Gesprochene Inhalte → Systemstimme → Stimmen verwalten (z. B. „Erweitert“ oder „Premium“). Danach diese Seite neu laden.</p>
+<p><b>Windows:</b> Karen gibt es dort nicht. Der Timer nimmt dann „Microsoft Catherine“ (australisch), falls installiert, sonst „Microsoft Zira“ oder „Microsoft Hazel“, die bei Windows dabei sind. Catherine bekommst du über Einstellungen → Zeit und Sprache → Sprache → Englisch (Australien) hinzufügen, mit Sprachausgabe.</p>
+
+<div class="bar">
+  <label>Ansage
+    <select id="sample">
+      <option value="Tom, lap 3, 12.4">Rundenansage: „Tom, lap 3, 12.4“</option>
+      <option value="Tom, lap 4, 11.8, best">Bestzeit: „Tom, lap 4, 11.8, best“</option>
+      <option value="Tom finished, position 1. 38.2 seconds">Ziel: „Tom finished, position 1. 38.2 seconds“</option>
+      <option value="Ready. Fly through the gate to start.">Bereit: „Ready. Fly through the gate to start.“</option>
+    </select>
+  </label>
+  <input type="text" id="custom" placeholder="… oder eigenen Text eintippen">
+  <label><input type="checkbox" id="showAll"> Spaßstimmen auch zeigen</label>
+  <button id="stop">Stopp</button>
+</div>
+
+<table>
+  <thead><tr><th>Stimme</th><th>Sprache</th><th>Art</th><th></th></tr></thead>
+  <tbody id="list"><tr><td colspan="4" class="empty">Lade Stimmen …</td></tr></tbody>
+</table>
+
+<script>
+const NOVELTY = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|Good News|Hysterical|Jester|Junior|Organ|Pipe Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Ralph|Fred|Kathy|Princess|Grandma|Grandpa|Eddy|Flo|Reed|Rocko|Sandy|Shelley)\b/i;
+const QUALITY = /(Premium|Enhanced|Erweitert|Siri|Natural)/i;
+
+// Same rule as pickVoice() in web/timer/index.html for English: keep both in step.
+const PREFS = ["Karen", "Microsoft Catherine", "Microsoft Zira", "Microsoft Hazel", "Samantha", "Moira", "Daniel"];
+function timerPick(voices) {
+  const en = voices.filter(v => v.lang.replace("_", "-").toLowerCase().startsWith("en") && !NOVELTY.test(v.name));
+  for (const local of [true, false])
+    for (const n of PREFS) { const v = en.find(v => v.name.startsWith(n) && v.localService === local); if (v) return v; }
+  return en.find(v => v.localService && v.lang.replace("_", "-") === "en-US") || en.find(v => v.localService) || en[0] || null;
+}
+
+function text() { return document.getElementById("custom").value.trim() || document.getElementById("sample").value; }
+
+function play(v) {
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text());
+  u.voice = v; u.lang = v.lang; u.rate = 1.1;
+  speechSynthesis.speak(u);
+}
+
+function render() {
+  const all = speechSynthesis.getVoices();
+  const showAll = document.getElementById("showAll").checked;
+  const current = timerPick(all);
+  const en = all.filter(v => v.lang.replace("_", "-").toLowerCase().startsWith("en"))
+    .filter(v => showAll || !NOVELTY.test(v.name) || v === current)
+    .sort((a, b) => (QUALITY.test(b.name) - QUALITY.test(a.name)) || a.lang.localeCompare(b.lang) || a.name.localeCompare(b.name));
+  const tb = document.getElementById("list");
+  tb.innerHTML = "";
+  if (!en.length) { tb.innerHTML = '<tr><td colspan="4" class="empty">Keine englischen Stimmen gefunden. Läuft die Seite in Chrome oder Edge?</td></tr>'; return; }
+  for (const v of en) {
+    const tr = document.createElement("tr");
+    if (NOVELTY.test(v.name)) tr.className = "novelty";
+    if (v === current) tr.classList.add("current");
+    const name = document.createElement("td");
+    name.textContent = v.name;
+    if (QUALITY.test(v.name)) name.insertAdjacentHTML("beforeend", '<span class="tag good">hohe Qualität</span>');
+    const lang = document.createElement("td"); lang.textContent = v.lang;
+    const kind = document.createElement("td");
+    kind.innerHTML = v.localService ? '<span class="tag">offline</span>' : '<span class="tag net">braucht Internet</span>';
+    const act = document.createElement("td");
+    const b = document.createElement("button"); b.className = "play"; b.textContent = "Anhören"; b.onclick = () => play(v);
+    act.append(b);
+    tr.append(name, lang, kind, act);
+    tb.append(tr);
+  }
+}
+
+document.getElementById("stop").onclick = () => speechSynthesis.cancel();
+document.getElementById("showAll").onchange = render;
+if (!("speechSynthesis" in window)) {
+  document.getElementById("list").innerHTML = '<tr><td colspan="4" class="empty">Dieser Browser kann keine Sprachausgabe.</td></tr>';
+} else {
+  speechSynthesis.onvoiceschanged = render;
+  render();
+}
+</script>
+</body>
+</html>

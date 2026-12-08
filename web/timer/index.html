@@ -932,11 +932,31 @@ function beep(freq = 880, ms = 120, gain = 0.2) {
     o.stop(audio.currentTime + ms / 1000);
   } catch (e) {}
 }
-// Prefer a voice installed on this computer: online voices need internet.
+// Voice choice. Preferred voices first, by name, in this order; a voice installed on this
+// computer wins over an online one (online voices need internet). macOS novelty voices
+// (Albert, Bad News, Zarvox …) are never picked. Try voices at /dev/voices.html.
+const VOICE_PREFS = {
+  // Karen (macOS, Australian). Windows has no Karen: Catherine is its Australian female voice
+  // (needs the "English (Australia)" speech pack), then Zira and Hazel, which ship with Windows.
+  en: ["Karen", "Microsoft Catherine", "Microsoft Zira", "Microsoft Hazel", "Samantha", "Moira", "Daniel"],
+  de: [],
+};
+const NOVELTY_VOICE = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|Good News|Hysterical|Jester|Junior|Organ|Pipe Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Ralph|Fred|Kathy|Princess|Grandma|Grandpa|Eddy|Flo|Reed|Rocko|Sandy|Shelley)\b/i;
+let voiceCache = null;
 function pickVoice() {
   const tag = speechLang(), base = tag.slice(0, 2);
-  const voices = speechSynthesis.getVoices().filter(v => v.lang.replace("_", "-").toLowerCase().startsWith(base));
-  return voices.find(v => v.localService && v.lang.replace("_", "-") === tag) || voices.find(v => v.localService) || voices[0] || null;
+  const voices = speechSynthesis.getVoices()
+    .filter(v => v.lang.replace("_", "-").toLowerCase().startsWith(base) && !NOVELTY_VOICE.test(v.name));
+  if (voiceCache && voices.includes(voiceCache)) return voiceCache;
+  const byName = (name, local) => voices.find(v => v.name.startsWith(name) && v.localService === local);
+  let v = null;
+  for (const local of [true, false]) {
+    for (const name of VOICE_PREFS[base] || []) { v = byName(name, local); if (v) break; }
+    if (v) break;
+  }
+  v = v || voices.find(v => v.localService && v.lang.replace("_", "-") === tag) || voices.find(v => v.localService) || voices[0] || null;
+  voiceCache = v;
+  return v;
 }
 function say(text) {
   if (!cfg.voice || !("speechSynthesis" in window)) return;
@@ -944,7 +964,7 @@ function say(text) {
   const u = new SpeechSynthesisUtterance(text);
   u.lang = speechLang();
   const v = pickVoice();
-  if (v) u.voice = v;
+  if (v) { u.voice = v; u.lang = v.lang; }
   u.rate = 1.1;
   speechSynthesis.speak(u);
 }
