@@ -23,10 +23,12 @@ export class RssiHistory {
   }
 }
 
+// opts.history: draw another RssiHistory's data (several graphs of one signal);
+// opts.compact: a small graph inside a leaderboard row (no time axis, tight margins).
 export class RssiGraph extends RssiHistory {
-  constructor(canvas, output, color, editing = {}) {
+  constructor(canvas, output, color, editing = {}, opts = {}) {
     super();
-    Object.assign(this, { canvas, output, color, editing });
+    Object.assign(this, { canvas, output, color, editing, opts });
     for (const handle of editing.handles || []) {
       const key = handle.dataset.key;
       handle.setAttribute("role", "slider");
@@ -69,7 +71,11 @@ export class RssiGraph extends RssiHistory {
       };
     }
   }
-  get hasData() { return this.buckets.length > 0; }
+  get src() {
+    const h = typeof this.opts.history === "function" ? this.opts.history() : this.opts.history;
+    return h || this;
+  }
+  get hasData() { return this.src.buckets.length > 0; }
   draw(now, detector) {
     this.lastNow = now;
     this.detector = detector;
@@ -83,13 +89,15 @@ export class RssiGraph extends RssiHistory {
     if (!ctx) return;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    const latest = this.buckets.at(-1);
+    const { buckets, passes } = this.src, compact = !!this.opts.compact;
+    const latest = buckets.at(-1);
     const end = Math.max(now ?? 0, latest?.lastT ?? 0), start = end - WINDOW_S;
-    const data = this.buckets.filter(b => b.lastT >= start);
+    const data = buckets.filter(b => b.lastT >= start);
     const entry = detector?.enterDb ?? 10, exit = detector?.exitDb ?? 5;
     // Freeze the scale while dragging so the line follows the finger steadily.
     const top = this.drag?.top ?? Math.ceil(Math.max(30, entry + 5, ...data.map(b => b.max + 3)) / 10) * 10;
-    const left = 32, right = width - 8, bottom = height - 26, inset = 26;
+    const left = compact ? 22 : 32, right = width - (compact ? 4 : 8);
+    const bottom = height - (compact ? 4 : 26), inset = compact ? 6 : 26;
     this.geometry = { top, bottom, inset, entry, exit };
     const x = t => left + (t - start) / WINDOW_S * (right - left);
     const y = v => bottom - Math.max(0, v) / top * (bottom - inset);
@@ -102,15 +110,16 @@ export class RssiGraph extends RssiHistory {
       handle.setAttribute("aria-valuemax", String(isEntry ? 80 : entry - 0.5));
       handle.setAttribute("aria-valuetext", `${value} dB above floor`);
     }
-    ctx.font = '11px "IBM Plex Sans", sans-serif';
+    ctx.font = `${compact ? 10 : 11}px "IBM Plex Sans", sans-serif`;
     ctx.fillStyle = "#8a919c";
     ctx.strokeStyle = "#2a2f37";
     ctx.lineWidth = 1;
-    for (let db = 0; db <= top; db += 10) {
+    const step = compact && top > 40 ? 20 : 10;
+    for (let db = 0; db <= top; db += step) {
       ctx.fillText(String(db), 2, y(db) + 4);
       ctx.beginPath(); ctx.moveTo(left, y(db)); ctx.lineTo(right, y(db)); ctx.stroke();
     }
-    for (const seconds of [20, 10, 0]) {
+    for (const seconds of compact ? [] : [20, 10, 0]) {
       ctx.textAlign = seconds === 20 ? "left" : seconds === 0 ? "right" : "center";
       ctx.fillText(seconds ? `−${seconds}s` : "now", x(end - seconds), height - 4);
     }
@@ -135,12 +144,13 @@ export class RssiGraph extends RssiHistory {
     });
     ctx.stroke();
     ctx.strokeStyle = "#eef0f3"; ctx.lineWidth = 1;
-    for (const t of this.passes) {
+    for (const t of passes) {
       ctx.beginPath(); ctx.moveTo(x(t), 5); ctx.lineTo(x(t), bottom); ctx.stroke();
     }
     ctx.restore();
     const fresh = latest && end - latest.lastT < 1;
-    output.textContent = fresh ? `${Math.max(0, latest.value).toFixed(1)} dB${detector?.inPass ? " · in gate" : ""}` : latest ? "No recent signal" : "Waiting…";
-    canvas.setAttribute("aria-label", `RSSI history: ${output.textContent}. Entry ${entry} dB, exit ${exit} dB above floor.`);
+    const text = fresh ? `${Math.max(0, latest.value).toFixed(1)} dB${detector?.inPass ? " · in gate" : ""}` : latest ? "No recent signal" : "Waiting…";
+    if (output) output.textContent = text;
+    canvas.setAttribute("aria-label", `RSSI history: ${text}. Entry ${entry} dB, exit ${exit} dB above floor.`);
   }
 }

@@ -2,7 +2,7 @@
 # Serves the "web" folder on http://localhost (this computer only, no internet
 # needed) and opens the timer in Edge or Chrome. Web Serial (USB) needs
 # localhost or https, so double-clicking the HTML file alone isn't enough.
-# Stop: close this window.
+# Stop: "Beenden" in the timer (ends this script, so the window closes), or close this window.
 param(
   [int]$Port = 8765,
   [switch]$Sim          # simulated receiver for GUI work without hardware
@@ -48,7 +48,7 @@ catch {
 Write-Host ''
 Write-Host '  FPVGate Lap Timer laeuft (offline).'
 Write-Host "  Adresse: $url"
-Write-Host '  Zum Beenden dieses Fenster schliessen.'
+Write-Host '  Beenden: im Timer oben auf "Beenden" - oder dieses Fenster schliessen.'
 Write-Host ''
 Open-Timer
 
@@ -58,10 +58,12 @@ function Handle-Client($client) {
     $stream = $client.GetStream()
     $reader = New-Object System.IO.StreamReader($stream, [System.Text.Encoding]::ASCII, $false, 4096, $true)
     $line = $reader.ReadLine()
-    $hostName = ''
+    $hostName = ''; $origin = ''; $quitHeader = $false
     for ($n = 0; $n -lt 100; $n++) {
       $hdr = $reader.ReadLine(); if ($null -eq $hdr -or $hdr -eq '') { break }
       if ($hdr -match '^Host:\s*(\S+)\s*$') { $hostName = $Matches[1].ToLowerInvariant() }
+      elseif ($hdr -match '^Origin:\s*(\S+)\s*$') { $origin = $Matches[1].ToLowerInvariant() }
+      elseif ($hdr -match '^X-Timer-Quit:\s*1\s*$') { $quitHeader = $true }
     }
     if (-not $line) { return }
 
@@ -72,6 +74,16 @@ function Handle-Client($client) {
     $query = if ($target.Contains('?')) { $target.Substring($target.IndexOf('?')) } else { '' }
     if ($allowedHosts -notcontains $hostName) {
       Send-Response $stream 403 'Forbidden' 'text/plain' ([byte[]]@()); return
+    }
+    # Quit: only from the timer page itself (a custom header can't be sent cross-site
+    # without a preflight, which this server refuses).
+    if ($method -eq 'POST' -and $path -eq '/__quit') {
+      if (-not $quitHeader -or ($origin -ne '' -and $origin -ne "http://$hostName")) {
+        Send-Response $stream 403 'Forbidden' 'text/plain' ([byte[]]@()); return
+      }
+      Send-Response $stream 200 'OK' 'text/plain' ([System.Text.Encoding]::ASCII.GetBytes('bye'))
+      $script:quit = $true
+      return
     }
     if ($method -ne 'GET' -and $method -ne 'HEAD') {
       Send-Response $stream 405 'Method Not Allowed' 'text/plain' ([byte[]]@()); return
@@ -110,7 +122,8 @@ function Handle-Client($client) {
 # everything, and serve each connection only once its request has arrived,
 # so an idle one never holds up the others.
 $waiting = New-Object System.Collections.ArrayList
-while ($true) {
+$script:quit = $false
+while (-not $script:quit) {
   while ($listener.Pending()) {
     [void]$waiting.Add([pscustomobject]@{ Client = $listener.AcceptTcpClient(); Since = [DateTime]::UtcNow })
   }
@@ -122,3 +135,8 @@ while ($true) {
   }
   Start-Sleep -Milliseconds 5
 }
+# "Beenden" in the timer: stop serving; the window closes when this script ends.
+foreach ($w in @($waiting)) { try { $w.Client.Close() } catch { } }
+$listener.Stop()
+Write-Host '  Timer beendet.'
+exit

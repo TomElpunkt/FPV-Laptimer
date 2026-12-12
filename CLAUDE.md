@@ -49,6 +49,18 @@ Der Timer muss über localhost laufen (ES-Module, Web Serial):
 - Testpiepser bei Durchflug nur im Setup, abschaltbar (Checkbox unter „Rundenzeiten ansagen“, `cfg.setupBeep`).
 - STOP nur mit Rückfrage (zweimal drücken / Esc zweimal), Leertaste startet im Setup, Esc im Countdown bricht ab (dann kein Ergebnis, nichts zu senden).
 
+## Stand (12.12.2026)
+- Ablauf: Setup → „Start“ → Heat-Vorschau (Zeilen mit Live-RSSI, „Heat starten“ = Leertaste, „Zurück“ = Esc) → Lauf → Ergebnis.
+- Lauf: jede Pilotenzeile hat einen kompakten RSSI-Graphen (`rssi-graph.js`, `compact`/`history`) mit Entry/Exit-Griffen pro Pilot; erstes Ziehen schaltet auf eigene Werte.
+- Ergebnis: DNF/DNS pro Pilot (`run.status`) → ans Ende gereiht; Meldung mit Zeiten + `declaredStatus` + `declaredPosition` als Vorschlag (bei Status vergibt der RM laut Leitfaden §4.6 keine Ränge, die Rennleitung bestätigt). DNS-Zeile nur Status + Position.
+- Signal-Log des ganzen Heats (`web/timer/heatlog.js`, localStorage `fpvsbg.lastRunLog`, beim Ende gespeichert): Durchflug-Striche verschiebbar (`moved`/`orig`), Runden werden neu berechnet; Klick zoomt, ←/→ 0,01 s.
+- Audio-Test-Knopf in der Kachel „Session-Einstellungen“ (früher Modus/Optionen); Stopp-Knopf mit Hinweis „2× Esc“.
+- Pegel-Speicher je Session (localStorage `fpvsbg.session`: remember, startedAt, levels): Entry/Exit pro Pilot, gespeichert unter RM-`pilotProfileId` UND Name (Suche: ID, dann Name – so wirken Trainingspegel auch im RM-Heat; „Pilot N“ nie; Name von Hand ändern löscht die ID) werden beim Einpegeln gemerkt und bei jedem neuen Line-up übernommen (`applySessionLevels` in `applyChannels`). Schalter und „Neue Session“ in den Session-Einstellungen. Eigene Werte jetzt pro Pilot (`p.custom`), nicht mehr nur global.
+- Ergebnis: Signal-Log klein unter jeder Pilotenzeile, Klick vergrößert (bearbeitbar).
+- Session-Einstellungen: Modus oben mit eigenem Feld (Rennen: Runden, Mindestrundenzeit; Training: fest 5 s), dann „Erkennung“, „Ton & Ansagen“.
+- „⏻ Beenden“ oben rechts (nicht im Lauf): POST `/__quit` mit Header `X-Timer-Quit: 1` an `mac/server.pl` bzw. `Start-Timer.ps1`; der Mac-Starter schließt danach sein Terminal-Fenster per osascript, unter Windows endet die .bat von selbst. Beenden löscht die Session (`wipeSession`: Aufstellung, `fpvsbg.session`, lastRun/-Log, RM-Outbox, RM-Token + „verbinden“ aus – Token ist pro Event neu); bleiben: `c5mk.roster`, RM-Adresse, Sprache, Branding, Layout, Ton-Einstellungen.
+- Training: „↺ Runden zurücksetzen“ je Pilot (löscht Runden und Durchflüge, RSSI bleibt); „Session-Best“ je Pilot wie RotorHazard (schnellste Runde `bestLap`, schnellste 3 am Stück `best3`, nie über ein Zurücksetzen hinweg) in `fpvsbg.session.records` (bleibt bis „Neue Session“).
+
 ## Offen
-- GitHub: https://github.com/TomElpunkt/FPV-Laptimer (privat, kein Fork, Branch main). Commits als TomElpunkt mit noreply-Adresse (nur in diesem Repo konfiguriert). `gh` ist angemeldet. Windows-Test erfolgreich (06.12.2026). Vorabversionen `v1.0.0-beta.1`, `v1.0.0-beta.2` (Sicherheits-Härtung: Host-Prüfung, Pfadprüfung, Header, HTTPS-Pflicht, CSV) veröffentlicht; Windows-Server von beta.2 noch auf echtem Windows testen (Tags mit „-“ = Pre-release). Später: ggf. öffentlich stellen und Tag `v1.0.0`.
+- GitHub: https://github.com/TomElpunkt/FPV-Laptimer (öffentlich seit Dez. 2026, kein Fork, Branch main). Commits als TomElpunkt mit noreply-Adresse (nur in diesem Repo konfiguriert). `gh` ist angemeldet. Windows-Test erfolgreich (06.12.2026). Vorabversionen `v1.0.0-beta.1`, `v1.0.0-beta.2` (Sicherheits-Härtung: Host-Prüfung, Pfadprüfung, Header, HTTPS-Pflicht, CSV) veröffentlicht; Windows-Server von beta.2 noch auf echtem Windows testen (Tags mit „-“ = Pre-release). Später: ggf. öffentlich stellen und Tag `v1.0.0`.
 - Altes Offline-ZIP `../FPVGate-Timer-offline.zip` ist überholt – ersetzt durch `scripts/package.sh`.

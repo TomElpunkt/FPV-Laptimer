@@ -17,6 +17,17 @@ export const PROTOCOL_VERSION = 1;
 // Jakob's staging system. Production gets its own address later (setup → server address).
 export const DEFAULT_BASE = "https://test-racemanager.fpvooe.com/api/timing/v1";
 const OLD_DEFAULTS = ["https://racemanager.fpvooe.com/api/timing/v1"];
+// People paste the address from the browser (e.g. …/races/my-race): the API sits on the
+// same server under /api/timing/v1, whatever page was open.
+export function normalizeBase(text) {
+  const s = String(text || "").trim();
+  if (!s) return DEFAULT_BASE;
+  if (/^sim:/.test(s)) return s;
+  let u;
+  try { u = new URL(/^[a-z]+:\/\//i.test(s) ? s : "https://" + s); } catch (e) { return s; }
+  const i = u.pathname.indexOf("/api/timing/v1");
+  return u.origin + (i >= 0 ? u.pathname.slice(0, i) : "") + "/api/timing/v1";
+}
 const STORE = "c5mk.rm";
 const OUTBOX = "c5mk.rm.outbox";
 const POLL_MS = 3000;            // guide §4.3: every 2–5 s
@@ -37,6 +48,7 @@ export class RaceManager extends EventTarget {
     const saved = (() => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } })();
     this.cfg = Object.assign({ enabled: false, base: DEFAULT_BASE, token: "" }, saved);
     if (OLD_DEFAULTS.includes(this.cfg.base)) this.cfg.base = DEFAULT_BASE;
+    this.cfg.base = normalizeBase(this.cfg.base);
     this.outbox = (() => { try { return JSON.parse(localStorage.getItem(OUTBOX)) || []; } catch (e) { return []; } })();
     // Results queued by the old adapter (spec of 2026-12-04) can't be sent any more.
     for (const x of this.outbox) {
@@ -267,21 +279,31 @@ export class RaceManager extends EventTarget {
 // (in a race the first one after GO is the holeshot); slot i of the timer is
 // slot assignment.slots[i].slot. Fields we don't have are left out – never null
 // or 0 (guide §4.5).
-export function buildEvidence({ assignment, session, passTimes, order, endedAt }) {
+// status[i]: "dnf" | "dns" set by the race director on the results. Reported as
+// an observation with every pilot's position (DNF/DNS at the back) as a
+// proposal: the director confirms it in the app (guide §4.6 – any status
+// leaves the ranks open on the server).
+export function buildEvidence({ assignment, session, passTimes, order, endedAt, status = [] }) {
   const lapsPerHeat = assignment.heat?.format?.lapsPerHeat ?? 3;
   const place = new Map(order.map((i, k) => [i, k + 1]));
   const ms = s => Math.round(s * 1000);
   const rows = assignment.slots.map((slot, i) => {
-    const s = session.pilots[i], crossings = passTimes[i] || [];
+    const s = session.pilots[i], crossings = passTimes[i] || [], st = status[i];
     const row = { slot: slot.slot };
-    if (s.finished) row.declaredStatus = "finished";   // anything else is the race director's call
-    if (crossings.length) row.declaredPosition = place.get(i);
+    const anyStatus = status.some(Boolean);
+    if (st === "dns") {
+      // not started: no times at all (a holeshot with dns is a contradiction, guide §4.6)
+      return { slot: slot.slot, declaredStatus: "dns", declaredPosition: place.get(i) };
+    }
+    if (st === "dnf") row.declaredStatus = "dnf";
+    else if (s.finished) row.declaredStatus = "finished";   // anything else is the race director's call
+    if (crossings.length || anyStatus) row.declaredPosition = place.get(i);
     // Laps never include the holeshot; total = holeshot + Σ laps, from the same
     // rounded numbers, so the server sees no TOTAL_MISMATCH.
     row.lapTimesMs = s.laps.slice(0, lapsPerHeat + 1).map(ms).filter(x => x > 0 && x <= 600000);
     const hs = crossings.length && session.goT !== null ? ms(crossings[0] - session.goT) : 0;
     if (hs > 0 && hs <= 1799970) row.holeshotMs = hs;
-    if (s.finished && row.holeshotMs && row.lapTimesMs.length === lapsPerHeat) {
+    if (s.finished && st !== "dnf" && row.holeshotMs && row.lapTimesMs.length === lapsPerHeat) {
       row.totalTimeMs = row.holeshotMs + row.lapTimesMs.reduce((a, b) => a + b, 0);
     }
     return row;

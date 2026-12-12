@@ -23,6 +23,8 @@ my $server = IO::Socket::INET->new(LocalAddr => '127.0.0.1', LocalPort => $port,
 $SIG{PIPE} = 'IGNORE';
 $SIG{CHLD} = 'IGNORE';   # one child per connection, reaped automatically
 $| = 1;
+# "Quit" in the timer: a child answers the request, then tells us to stop (exit code 3).
+$SIG{USR1} = sub { exit 3 };
 print "READY\n";
 
 sub respond {
@@ -51,11 +53,13 @@ sub handle {
   if (!IO::Select->new($c)->can_read(3)) { close $c; return; }
   my $line = <$c>;
   if (!defined $line) { close $c; return; }
-  my $host = '';
+  my ($host, $origin, $quit) = ('', '', 0);
   my $n = 0;
   while (my $h = <$c>) {
     last if $h =~ /^\r?\n$/ || ++$n > 100;
     $host = lc $1 if $h =~ /^Host:\s*(\S+)\s*$/i;
+    $origin = lc $1 if $h =~ /^Origin:\s*(\S+)\s*$/i;
+    $quit = 1 if $h =~ /^X-Timer-Quit:\s*1\s*$/i;
   }
   my ($method, $target) = split / /, $line;
   $target //= '/';
@@ -64,6 +68,15 @@ sub handle {
 
   # Only requests addressed to this computer by name (protects against DNS rebinding).
   if ($host ne "localhost:$port" && $host ne "127.0.0.1:$port") { respond($c, 403, 'Forbidden', 'text/plain'); close $c; return; }
+  # Quit: only from the timer page itself (a custom header can't be sent cross-site without
+  # a preflight, which this server refuses).
+  if (($method // '') eq 'POST' && $path eq '/__quit') {
+    if (!$quit || ($origin ne '' && $origin ne "http://$host")) { respond($c, 403, 'Forbidden', 'text/plain'); close $c; return; }
+    respond($c, 200, 'OK', 'text/plain', 'bye');
+    close $c;
+    kill 'USR1', getppid();
+    return;
+  }
   if (($method // '') ne 'GET' && ($method // '') ne 'HEAD') { respond($c, 405, 'Method Not Allowed', 'text/plain'); close $c; return; }
   if ($path =~ /\.\.|[\x00-\x1f]/) { respond($c, 403, 'Forbidden', 'text/plain'); close $c; return; }
 

@@ -78,10 +78,21 @@
   .swatches label { display: flex; align-items: center; gap: 8px; margin-left: 6px; color: var(--soft); font-size: 14px; }
   .swatches input[type=color] { width: 46px; height: 36px; padding: 2px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--panel2); cursor: pointer; }
   .modal .row-btns { justify-content: flex-end; }
+  .support-list { margin: 0; padding-left: 20px; color: var(--soft); display: grid; gap: 6px; }
+  a.btn-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 140px; padding: 10px 16px;
+    border-radius: var(--r); font-weight: 600; text-decoration: none; }
+  a.btn-link.primary { background: var(--accent); color: #fff; }
+  a.btn-link.primary:hover { background: var(--accent-hover); }
   .modal .row-btns > button { flex: 0 0 auto; min-width: 140px; }
   .desktop-links { display: flex; gap: 18px; font-size: 14px; }
   .desktop-links a { color: var(--muted); text-decoration: none; }
   .desktop-links a:hover { color: var(--text); }
+  .quit-btn { min-height: 34px; padding: 5px 14px; border-radius: 999px; font-size: 14px; font-weight: 600;
+    color: var(--muted); background: var(--panel); border: 1px solid var(--line); }
+  .quit-btn:hover { color: #fff; border-color: #ef4444; background: #7f1d1d; }
+  .quit-done { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: var(--bg, #0b0d12); }
+  .quit-done[hidden] { display: none; }
+  .quit-done .card { max-width: 460px; text-align: center; }
   .conn { display: flex; align-items: center; gap: 8px; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: #555c66; }
   .dot.ok { background: var(--ok); box-shadow: 0 0 10px rgba(39,196,111,.7); }
@@ -137,6 +148,15 @@
   .stepper button { width: 44px; padding: 0; font-size: 22px; }
   .stepper output { font: 700 26px var(--race); min-width: 64px; text-align: center; white-space: nowrap; }
   .opts { display: grid; gap: 18px; }
+  .opts .tile-title { color: var(--soft); margin: 0 0 -4px; }
+  /* Training / Race: two views; the race's own settings sit in the panel under the switch */
+  .mode-seg button { min-height: 46px; font-size: 16px; }
+  .mode-panel { display: grid; gap: 16px; margin-top: 10px; padding: 14px; border-radius: var(--r); background: var(--panel2);
+    border: 1px solid var(--line2); border-left: 4px solid var(--accent); }
+  .mode-panel.race { border-left-color: #d9352a; }
+  .mode-panel:not(.race) .race-only { display: none; }
+  .opt-sec { display: grid; gap: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .opt-sec h3 { margin: 0; font: 700 13px var(--race); letter-spacing: .12em; text-transform: uppercase; color: var(--soft); }
   .opts label.check { display: flex; align-items: center; gap: 10px; color: var(--soft); }
   .opts input[type=checkbox], #advanced input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); }
   .setup-settings { display: grid; gap: 16px; min-width: 0; }
@@ -181,18 +201,36 @@
   .badge { justify-self: start; display: inline-flex; align-items: center; gap: 10px; font: 700 16px var(--race); letter-spacing: .12em; text-transform: uppercase;
     padding: 8px 16px 8px 14px; background: var(--panel2); border-left: 4px solid var(--accent); transform: skewX(-10deg); }
   .badge > * { transform: skewX(10deg); }
+  #runWhat { white-space: nowrap; }
+  .badge small { font: 600 12px var(--font-body, sans-serif); letter-spacing: .04em; text-transform: none; color: var(--muted);
+    max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .badge .live { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 10px var(--bad); animation: blink 1.2s infinite; }
   @keyframes blink { 50% { opacity: .25; } }
   #runClock { font: 700 44px/1 var(--race); font-variant-numeric: tabular-nums; letter-spacing: .02em; min-height: 44px; }
-  #btnStop { justify-self: end; min-width: 150px; font: 700 16px var(--race); letter-spacing: .14em; text-transform: uppercase; }
+  #btnStop { min-width: 150px; font: 700 16px var(--race); letter-spacing: .14em; text-transform: uppercase; }
   #btnStop.armed { background: var(--bad); border-color: var(--bad); color: #fff; letter-spacing: .04em; }
+  /* heat preview (after Start in the setup): the board without a clock, "Start heat" starts it for real */
+  .run-btns { justify-self: end; display: flex; gap: 10px; }
+  .run-btns button small { display: block; margin-top: 2px; font: 600 11px var(--font-body, sans-serif); letter-spacing: .04em; text-transform: none; opacity: .75; }
+  .beep-toggle { min-width: 150px; font: 700 14px var(--race); letter-spacing: .06em; text-transform: uppercase; }
+  .beep-toggle small { display: block; margin-top: 2px; font: 600 11px var(--font-body, sans-serif); letter-spacing: .04em; text-transform: none; opacity: .75; }
+  .beep-toggle[aria-pressed=false] { color: var(--muted); }
+  #btnHeatStart, #btnBack { display: none; font: 700 16px var(--race); letter-spacing: .1em; text-transform: uppercase; }
+  #btnHeatStart { min-width: 200px; background: #1f9d57; border-color: #1f9d57; color: #fff; box-shadow: 0 4px 18px rgba(31,157,87,.35); }
+  #btnHeatStart:hover:not(:disabled) { background: #24b565; border-color: #24b565; }
+  body.staged #btnHeatStart, body.staged #btnBack { display: block; }
+  body.staged #btnStop { display: none; }
+  body.staged .badge .live { display: none; }
+  body.staged .badge { border-left-color: #1f9d57; }
+  #btnStop small { display: block; margin-top: 2px; font: 600 11px var(--font-body, sans-serif); letter-spacing: .04em; text-transform: none; opacity: .75; }
 
-  .board { --gap: 10px; --rowh: clamp(84px, calc((100vh - 215px) / var(--n) - var(--gap)), 150px);
+  /* Rows shrink to fit the window (a 13" laptop shows all four pilots) and never grow past 116px. */
+  .board { --gap: 8px; --rowh: clamp(68px, calc((100vh - 190px) / var(--n) - var(--gap)), 116px);
     position: relative; height: calc(var(--n) * (var(--rowh) + var(--gap)) - var(--gap)); }
   .row { position: absolute; left: 0; right: 0; top: 0; height: var(--rowh);
     transform: translateY(calc(var(--pos, 0) * (var(--rowh) + var(--gap)))); transition: transform .45s cubic-bezier(.2,.8,.2,1);
-    display: grid; grid-template-columns: calc(var(--rowh) * .78) minmax(150px, 1.25fr) minmax(170px, 1.35fr) repeat(3, minmax(92px, .7fr));
-    align-items: center; gap: 0 18px; padding-right: 22px; overflow: hidden;
+    display: grid; grid-template-columns: calc(var(--rowh) * .78) minmax(120px, 1fr) minmax(130px, .9fr) minmax(220px, 2.4fr) repeat(3, minmax(74px, .55fr));
+    align-items: center; gap: 0 16px; padding-right: 18px; overflow: hidden;
     background: linear-gradient(90deg, color-mix(in srgb, var(--c) 16%, var(--panel)) 0%, var(--panel) 38%);
     border: 1px solid var(--line); border-left: 0; border-radius: 0 var(--r-lg) var(--r-lg) 0; }
   .row::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--c); }
@@ -200,25 +238,39 @@
     font: 800 calc(var(--rowh) * .46)/1 var(--race); color: #0b0d10; font-style: italic; padding-right: 10%; }
   .row .who { min-width: 0; }
   .row .name { font: 700 calc(min(var(--rowh) * .24, 30px)) /1.1 var(--race); text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .row .meta { display: flex; align-items: center; gap: 10px; margin-top: 4px; font-size: 14px; color: var(--soft); }
+  .row .meta { display: flex; align-items: center; gap: 10px; margin-top: 3px; font-size: 14px; color: var(--soft); white-space: nowrap; }
   .row .ch { font: 700 12px var(--race); letter-spacing: .08em; padding: 2px 7px; border-radius: 3px; background: var(--panel3); color: var(--text); }
   .row .lapno { font-weight: 600; }
-  .row .pips { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; max-width: 260px; }
+  .row .lvl { font: 700 11px var(--race); letter-spacing: .06em; padding: 1px 6px; border-radius: 3px; background: #10301f; color: #c4f5da; }
+  .session-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .row .pips { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; max-width: 260px; }
   .row .pips i { width: 16px; height: 6px; border-radius: 1px; background: #2c323b; transform: skewX(-20deg); }
   .row .pips i.on { background: var(--c); }
-  .row .recent { display: flex; gap: 5px; margin-top: 7px; flex-wrap: nowrap; overflow: hidden; }
+  .row .recent { display: flex; gap: 5px; margin-top: 6px; flex-wrap: nowrap; overflow: hidden; }
   .chip { font: 600 12px var(--mono); padding: 1px 7px; border-radius: 3px; background: var(--panel3); color: var(--soft); white-space: nowrap; }
   .chip.best { color: #c4f5da; background: #113322; }
   .lbl { font: 700 11px var(--race); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; white-space: nowrap; }
-  .row .clock { font: 700 calc(var(--rowh) * .42)/1 var(--race); font-variant-numeric: tabular-nums; letter-spacing: .01em; white-space: nowrap; }
+  .row .clock { font: 700 calc(var(--rowh) * .4)/1 var(--race); font-variant-numeric: tabular-nums; letter-spacing: .01em; white-space: nowrap; }
   .row .clock small { display: block; font: 600 13px var(--font-body, sans-serif); color: var(--muted); letter-spacing: 0; margin-top: 4px; }
   .row .stat b { display: block; font: 700 calc(min(var(--rowh) * .22, 28px))/1.1 var(--race); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .row .stat.best b { color: var(--ok); }
   .row .stat.best b.fastest { color: var(--purple); }
   .row .stat.gap b.leader { color: var(--warn); font-size: calc(min(var(--rowh) * .16, 20px)); letter-spacing: .08em; text-transform: uppercase; }
-  .row .meter { position: absolute; left: calc(var(--rowh) * .78 + 18px); right: 22px; bottom: 8px; height: 3px; background: #1f242b; }
-  .row .meter b { top: -3px; bottom: -3px; width: 2px; background: #5b636f; }
+  /* the pilot's RSSI graph in the row: Entry / Exit handles tune this pilot during the heat */
+  .row .sig { align-self: stretch; position: relative; margin: 6px 0; min-width: 0;
+    background: rgba(0,0,0,.22); border: 1px solid var(--line); border-radius: var(--r); }
+  .row .sig canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  .row .sig output { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); font: 600 11px var(--mono); color: var(--muted);
+    pointer-events: none; white-space: nowrap; }
+  .row .sig .signal-handle { display: block; min-height: 0; min-width: 0; padding: 0 7px; height: 18px; line-height: 16px; font-size: 11px;
+    border-radius: 9px; opacity: .8; }
+  .row .sig .signal-handle[data-key=enterDb] { left: 26px; }
+  .row .sig .signal-handle[data-key=exitDb] { right: 6px; }
+  .row .sig .signal-handle:hover, .row .sig .signal-handle:focus-visible { opacity: 1; z-index: 2; }
   .row.finished .clock { color: var(--ok); }
+  .row .lap-reset { min-height: 0; margin-top: 6px; padding: 2px 9px; font-size: 12px; font-weight: 600; color: var(--soft); }
+  .row .stat.top b { color: var(--purple); }
+  .row .stat.top small { display: block; margin-top: 2px; font: 600 12px var(--mono); color: var(--soft); white-space: nowrap; }
   .flag { display: inline-block; width: 18px; height: 12px; margin-right: 6px; vertical-align: -1px;
     background: conic-gradient(#fff 25%, #111 0 50%, #fff 0 75%, #111 0) 0 0 / 6px 6px; }
   .row.flash { animation: flash .7s ease-out; }
@@ -243,7 +295,7 @@
   .summary .nm { font: 700 18px var(--race); text-transform: uppercase; letter-spacing: .03em; }
   .summary .nm small { font: 500 13px var(--font-body, sans-serif); color: var(--muted); text-transform: none; letter-spacing: 0; margin-left: 8px; }
   .summary .fastest { color: var(--purple); }
-  .details { margin-top: 22px; }
+  .details { margin-top: 26px; }
   .results-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
   .pilot-result h3 { font: 700 15px var(--race); text-transform: uppercase; letter-spacing: .05em; margin: 0 0 4px; color: var(--c); }
   .pilot-result td { padding: 4px 6px; font-size: 14px; }
@@ -262,6 +314,30 @@
   .pilot-result tr.off td:not(.act) { text-decoration: line-through; color: var(--muted); }
   .pilot-result tr.nc td:not(.act) { color: var(--muted); font-style: italic; }
   .pilot-result tr.added td:first-child::after { content: " +"; color: var(--warn); font-weight: 700; }
+  .pilot-result tr.moved td:first-child::after { content: " ↔"; color: var(--warn); font-weight: 700; }
+  /* DNF / DNS per pilot: the pilot goes to the back, the others are ranked as flown */
+  .summary td.st { width: 1%; white-space: nowrap; text-align: right; }
+  .summary td.st button { min-height: 30px; padding: 2px 9px; font: 700 12px var(--race); letter-spacing: .06em; margin-left: 4px; }
+  .summary td.st button.on { background: var(--bad); border-color: var(--bad); color: #fff; }
+  .summary tr.out td:not(.p):not(.st) { color: var(--muted); }
+  .stag { font: 700 11px var(--race); letter-spacing: .08em; padding: 2px 7px; border-radius: 3px; background: #3a1416; color: #ffc2c4; margin-left: 8px; vertical-align: 2px; }
+  /* the RSSI log of the heat, one graph per pilot; the passes can be dragged */
+  /* each pilot's row is followed by a small RSSI log of the heat; a click opens it large */
+  .summary tr.prow td { border-bottom: 0; padding-bottom: 4px; }
+  .summary tr.logrow td { padding: 0 6px 8px; }
+  .log-mini { display: flex; gap: 8px; align-items: stretch; }
+  /* the canvas sits absolutely in its box: its pixel size never widens the table */
+  .log-mini .log-plot { flex: 1; min-width: 0; position: relative; height: 56px; }
+  .log-mini.open .log-plot { height: 160px; }
+  .log-mini canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; background: rgba(0,0,0,.22);
+    border: 1px solid var(--line); border-radius: var(--r); touch-action: none; }
+  .log-mini canvas:hover { border-color: var(--line2); }
+  .log-mini.open canvas { border-color: color-mix(in srgb, var(--c) 45%, var(--line)); }
+  .log-mini canvas:focus-visible { outline: 2px solid var(--accent); }
+  .log-mini .log-btns { display: none; flex-direction: column; gap: 6px; }
+  .log-mini.open .log-btns { display: flex; }
+  .log-mini .log-btns button { min-height: 30px; padding: 2px 9px; font-size: 12px; }
+  .log-note { margin-top: 10px; }
   .results-card.editing .results-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
   .row-btns > button { flex: 1; }
 
@@ -345,6 +421,7 @@
     .pilot { grid-template-columns: 6px 1fr; }
     .pilot .row2, .pilot .row3 { grid-column: 2; }
     .row { grid-template-columns: calc(var(--rowh) * .7) 1fr auto; gap: 0 12px; }
+    .row .sig { display: none; }
     .row .stat.last, .row .stat.gap { display: none; }
     .row .stat.best { display: none; }
     #runClock { font-size: 30px; }
@@ -359,10 +436,16 @@
     <span class="title brand"><span id="brandName"></span><b>RaceTimer</b><small>powered by FPVGate</small></span>
   </button>
   <span class="spacer"></span>
-  <nav class="desktop-links"><a href="../" data-i18n="nav.live"></a><a href="../vtx/" data-i18n="nav.vtx"></a></nav>
+  <nav class="desktop-links"><a href="#" id="lnkSupport" data-i18n="nav.support" data-i18n-title="nav.supportTitle"></a><a href="../" data-i18n="nav.live"></a><a href="../vtx/" data-i18n="nav.vtx"></a></nav>
   <div class="lang" role="group" aria-label="Sprache / Language"><button data-lang="de">DE</button><button data-lang="en">EN</button></div>
   <span class="conn"><span class="dot" id="dot"></span><span id="connText"></span></span>
+  <button type="button" class="quit-btn" id="btnQuit" hidden data-i18n-title="quit.title">⏻ <span data-i18n="quit.button"></span></button>
 </header>
+
+<!-- shown once the timer has been quit -->
+<div class="quit-done" id="quitDone" hidden>
+  <div class="card"><h1 data-i18n="quit.doneTitle"></h1><p data-i18n="quit.doneText"></p></div>
+</div>
 
 <main>
   <div class="notice" id="notice"></div>
@@ -426,27 +509,48 @@
         <p class="rm-status" id="rmStatus"></p>
       </div>
       <div class="card opts" id="setupOptions">
+        <h2 class="tile-title" data-i18n="session.title"></h2>
+        <!-- 1. what is flown: Training or Race, each with its own settings -->
         <div>
-          <h2 data-i18n="setup.mode"></h2>
-          <div class="seg" id="segMode"><button data-v="practice" data-i18n="setup.practice"></button><button data-v="race" data-i18n="setup.race"></button></div>
-          <p class="muted" id="modeHint" style="margin-top:8px"></p>
+          <div class="seg mode-seg" id="segMode"><button data-v="practice" data-i18n="setup.practice"></button><button data-v="race" data-i18n="setup.race"></button></div>
+          <div class="mode-panel" id="modePanel">
+            <p class="muted" id="modeHint"></p>
+            <div class="race-only">
+              <h2 data-i18n="setup.laps"></h2>
+              <div class="stepper"><button id="lapsMinus">−</button><output id="lapsOut">3</output><button id="lapsPlus">+</button></div>
+            </div>
+            <div class="race-only">
+              <h2 data-i18n="setup.minLap"></h2>
+              <div class="stepper"><button id="minLapMinus">−</button><output id="minLapOut"></output><button id="minLapPlus">+</button></div>
+              <p class="muted" style="margin-top:8px" data-i18n="setup.minLapHint"></p>
+            </div>
+          </div>
         </div>
-        <div id="lapsBox">
-          <h2 data-i18n="setup.laps"></h2>
-          <div class="stepper"><button id="lapsMinus">−</button><output id="lapsOut">3</output><button id="lapsPlus">+</button></div>
-        </div>
-        <div>
-          <h2 data-i18n="setup.sens"></h2>
-          <div class="seg" id="segSens"><button data-v="low" data-i18n="sens.low"></button><button data-v="medium" data-i18n="sens.medium"></button><button data-v="high" data-i18n="sens.high"></button></div>
-          <p class="muted" id="sensHint" style="margin-top:8px"></p>
-        </div>
-        <div>
-          <h2 data-i18n="setup.minLap"></h2>
-          <div class="stepper"><button id="minLapMinus">−</button><output id="minLapOut"></output><button id="minLapPlus">+</button></div>
-          <p class="muted" style="margin-top:8px" data-i18n="setup.minLapHint"></p>
-        </div>
-        <label class="check"><input type="checkbox" id="chkVoice"><span data-i18n="setup.voice"></span></label>
-        <label class="check"><input type="checkbox" id="chkBeep"><span data-i18n="setup.beep"></span></label>
+        <!-- 2. gate detection: for every heat of the session -->
+        <section class="opt-sec">
+          <h3 data-i18n="opt.detection"></h3>
+          <div>
+            <h2 data-i18n="setup.sens"></h2>
+            <div class="seg" id="segSens"><button data-v="low" data-i18n="sens.low"></button><button data-v="medium" data-i18n="sens.medium"></button><button data-v="high" data-i18n="sens.high"></button></div>
+            <p class="muted" id="sensHint" style="margin-top:8px"></p>
+          </div>
+          <div>
+            <label class="check"><input type="checkbox" id="chkRemember"><span data-i18n="session.remember"></span></label>
+            <p class="muted" style="margin-top:6px" data-i18n="session.rememberHint"></p>
+            <div class="session-row"><span class="muted" id="sessionInfo"></span>
+              <button type="button" class="small" id="btnNewSession" data-i18n="session.new"></button></div>
+          </div>
+        </section>
+        <!-- 3. sound -->
+        <section class="opt-sec">
+          <h3 data-i18n="opt.sound"></h3>
+          <label class="check"><input type="checkbox" id="chkVoice"><span data-i18n="setup.voice"></span></label>
+          <label class="check"><input type="checkbox" id="chkBeep"><span data-i18n="setup.beep"></span></label>
+          <div>
+            <button type="button" id="btnAudioTest" data-i18n="setup.audioTest"></button>
+            <p class="muted" style="margin-top:8px" data-i18n="setup.audioTestHint"></p>
+          </div>
+        </section>
       </div>
       <div class="tile-end" hidden></div>
     </div>
@@ -455,9 +559,14 @@
   <!-- 3. Running -->
   <section class="screen" id="scrRun" hidden>
     <div class="runbar">
-      <span class="badge"><span class="live"></span><span id="runWhat"></span></span>
+      <span class="badge"><span class="live"></span><span id="runWhat"></span><small id="runHeat" hidden></small></span>
       <span id="runClock"></span>
-      <button class="danger" id="btnStop" data-i18n="run.stop" data-i18n-title="key.stop"></button>
+      <span class="run-btns">
+        <button id="btnPassBeep" class="beep-toggle" aria-pressed="true" hidden></button>
+        <button id="btnBack" data-i18n-title="key.back"><span data-i18n="run.back"></span><small data-i18n="run.backKey"></small></button>
+        <button id="btnHeatStart" data-i18n-title="key.start"><span data-i18n="run.startHeat"></span><small data-i18n="run.startHeatKey"></small></button>
+        <button class="danger" id="btnStop" data-i18n-title="key.stop"></button>
+      </span>
     </div>
     <div class="board" id="lanes"></div>
   </section>
@@ -524,6 +633,23 @@
   </div>
 </div>
 
+<!-- Support: where to report a problem or an idea -->
+<div class="modal" id="supportDlg" hidden role="dialog" aria-modal="true" aria-labelledby="supportTitle">
+  <div class="card modal-card">
+    <div><h1 id="supportTitle" data-i18n="support.title"></h1><p data-i18n="support.lead"></p></div>
+    <ul class="support-list">
+      <li data-i18n="support.tip1"></li>
+      <li data-i18n="support.tip2"></li>
+      <li data-i18n="support.tip3"></li>
+    </ul>
+    <p class="muted" data-i18n="support.account"></p>
+    <div class="row-btns">
+      <button type="button" class="ghost" id="supportClose" data-i18n="support.close"></button>
+      <a class="btn-link primary" href="https://github.com/TomElpunkt/FPV-Laptimer/issues" target="_blank" rel="noopener" data-i18n="support.open"></a>
+    </div>
+  </div>
+</div>
+
 <div id="countdown" hidden><span id="cdNum"></span><small data-i18n="run.escHint"></small></div>
 
 <script type="module">
@@ -532,7 +658,8 @@ import { PassDetector, Session, SENSITIVITY, formatLap } from "../laps.js";
 import { bandChannels, fill8, sweep, strongest } from "../vtxscan.js";
 import { RssiGraph } from "../rssi-graph.js";
 import { t, lang, setLang, applyI18n, linkText, noUsbText, speechLang, spokenNumber } from "./i18n.js";
-import { RaceManager, DEFAULT_BASE, buildEvidence } from "./racemanager.js";
+import { RaceManager, DEFAULT_BASE, buildEvidence, normalizeBase } from "./racemanager.js";
+import { HeatLog, HeatLogGraph } from "./heatlog.js";
 
 const $ = id => document.getElementById(id);
 const COLORS = ["#3d8bff", "#ff6b2c", "#20c47a", "#f5b800"];
@@ -544,15 +671,20 @@ const DEFAULT_CHANNELS = [5658, 5732, 5843, 5917];   // R1 R3 R6 R8: the usual w
 const cfg = Object.assign({
   pilots: [{ name: "Pilot 1", mhz: 5658 }],
   mode: "practice", laps: 3, sens: "medium", voice: true, setupBeep: true, minLapS: 3, customThresholds: false,
+  practiceBeep: true,   // training: the pass beep, switched on the run screen
 }, (() => { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { return {}; } })());
 const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg)); } catch (e) {} };
 
 // ---- state ------------------------------------------------------------------------
 const link = new C5Link();
+// "Quit" needs the starter's little server (Start-Timer on Mac or Windows), on this computer.
+const CAN_QUIT = ["localhost", "127.0.0.1"].includes(location.hostname);
+$("btnQuit").hidden = !CAN_QUIT;
 let detectors = [];                 // one per pilot
 let byMhz = new Map();              // mhz -> pilot index
 let session = null;
 let running = false;
+let staged = false;                 // heat preview: the board is up, the heat not started yet
 let chipNow = { t: null, perf: 0 }; // the C5's clock, for "now"
 let scanning = false;               // a Find my quad sweep owns the C5
 let wakeLock = null;
@@ -568,27 +700,91 @@ let runNo = 0;                      // bumps on every start: an old countdown st
 let run = null;                     // the run's own copy of pilots, mode and laps: the results don't
                                     // change when the setup (or a new heat) does
 let graphs = [];
+let heatLogs = [];                  // per pilot: RSSI of the whole heat (HeatLog), shown on the results
+let logViews = [];                  // per pilot: zoom and selected marker of the results graph
+let logGraphs = [];
 
+// A pilot flies with their own Entry/Exit when they were tuned (p.custom, also
+// when the values came from the session's memory) or "custom values" is on.
 function thresholds(p) {
   const preset = SENSITIVITY[cfg.sens] || SENSITIVITY.medium;
-  if (!cfg.customThresholds) return preset;
+  if (!cfg.customThresholds && !p.custom) return preset;
   const enterDb = Number.isFinite(p.enterDb) ? Math.max(0.5, Math.min(80, p.enterDb)) : preset.enterDb;
   const exitDb = Number.isFinite(p.exitDb) ? Math.max(0, Math.min(enterDb - 0.5, p.exitDb)) : Math.min(preset.exitDb, enterDb - 0.5);
   return { enterDb, exitDb };
 }
 
+// The minimum lap time is a race setting; training always uses a short one, so a
+// value set for a big race track never swallows laps in training.
+const PRACTICE_MIN_LAP_S = 5;
+const minLap = () => cfg.mode === "race" ? cfg.minLapS : PRACTICE_MIN_LAP_S;
+
 function applyThresholds() {
-  detectors.forEach((d, i) => d.configure({ ...thresholds(cfg.pilots[i]), minLapS: cfg.minLapS }));
+  detectors.forEach((d, i) => d.configure({ ...thresholds(cfg.pilots[i]), minLapS: minLap() }));
 }
 
 function updateThreshold(i, key, value) {
   const p = cfg.pilots[i], values = thresholds(p);
   // Keep the other line fixed when dragging against it.
   const limit = key === "enterDb" ? [values.exitDb + 0.5, 80] : [0, values.enterDb - 0.5];
-  Object.assign(p, values, { [key]: Math.max(limit[0], Math.min(limit[1], value)) });
+  Object.assign(p, values, { [key]: Math.max(limit[0], Math.min(limit[1], value)), custom: true });
+  rememberLevels(p);
   applyThresholds();
   save();
   syncThresholdInputs(i);
+}
+
+// A handle in a leaderboard row: this pilot's own Entry / Exit, during the heat
+// (only this pilot switches to own values; the others keep theirs).
+function tuneDuringRun(i, key, value) { updateThreshold(i, key, value); }
+
+// ---- the session's level memory -------------------------------------------------------
+// Per pilot, the Entry/Exit tuned in this session, so a pilot's next heat starts with
+// them. A session runs until the race director starts a new one (kept over a restart).
+// Pilots are known by their Race Manager profile, else by name.
+const SESSION_KEY = "fpvsbg.session";
+const levelSession = Object.assign({ startedAt: Date.now(), remember: true, levels: {}, records: {} },
+  (() => { try { return JSON.parse(localStorage.getItem(SESSION_KEY)) || {}; } catch (e) { return {}; } })());
+const saveSession = () => { try { localStorage.setItem(SESSION_KEY, JSON.stringify(levelSession)); } catch (e) {} };
+saveSession();
+// "Pilot 1" … could be anyone: those aren't remembered.
+const nameKey = p => isDefaultName(p.name) ? null : "name:" + p.name.trim().replace(/\s+/g, " ").toLowerCase();
+const levelKey = p => p.pilotProfileId ? "id:" + p.pilotProfileId : nameKey(p);
+// A pilot is found by their Race Manager id and by their name, so levels set in training
+// (typed names) also reach the same pilot in a Race Manager heat, and back.
+const pilotKeys = p => [...new Set([p.pilotProfileId && "id:" + p.pilotProfileId, nameKey(p)].filter(Boolean))];
+const lookupPilot = (map, p) => pilotKeys(p).map(k => map[k]).find(Boolean) || null;
+
+// each pilot once, even when kept under both their id and their name
+const countPilots = map => new Set(Object.values(map).map(v => (v.name || "").trim().toLowerCase())).size;
+
+function rememberLevels(p) {
+  p.levelKey = levelKey(p);
+  if (!levelSession.remember || !p.levelKey) return;
+  for (const k of pilotKeys(p)) levelSession.levels[k] = { enterDb: p.enterDb, exitDb: p.exitDb, name: p.name, at: Date.now() };
+  saveSession();
+}
+
+// Every time the line-up changes: each pilot gets their remembered levels, and a slot
+// that now holds someone else drops the levels of the pilot who was there before.
+function applySessionLevels() {
+  for (const p of cfg.pilots) {
+    const key = levelKey(p), stored = levelSession.remember && key ? lookupPilot(levelSession.levels, p) : null;
+    if (p.levelKey && p.levelKey !== key) { delete p.enterDb; delete p.exitDb; p.custom = false; p.fromSession = false; }
+    if (stored && (!p.custom || p.levelKey !== key)) {
+      Object.assign(p, { enterDb: stored.enterDb, exitDb: stored.exitDb, custom: true, fromSession: true });
+    }
+    if (stored || p.custom) p.levelKey = key;
+    else delete p.levelKey;
+  }
+}
+
+function renderSession() {
+  $("chkRemember").checked = levelSession.remember;
+  const n = countPilots(levelSession.levels);
+  const since = new Date(levelSession.startedAt).toLocaleString(lang === "de" ? "de-DE" : "en-GB",
+    { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  $("sessionInfo").textContent = t("session.info", { since, n });
 }
 
 function syncThresholdInputs(i) {
@@ -634,9 +830,11 @@ function buildGraphs() {
 
 function show(id) {
   for (const s of ["scrConnect", "scrSetup", "scrRun", "scrResults"]) $(s).hidden = s !== id;
-  $("signalCard").hidden = id !== "scrSetup" && id !== "scrRun";
+  // While running, each pilot's row has its own graph: no signal card.
+  $("signalCard").hidden = id !== "scrSetup";
+  $("btnQuit").hidden = !CAN_QUIT || id === "scrRun";
   if (id === "scrSetup") applyLayout();
-  else if (id === "scrRun") $(id).appendChild($("signalCard"));
+  if (id === "scrResults") requestAnimationFrame(() => logGraphs.forEach(g => g?.draw()));
   document.body.classList.toggle("tuning", cfg.customThresholds && id === "scrSetup");
   window.scrollTo(0, 0);
 }
@@ -669,8 +867,9 @@ function nowChip() {
 
 // ---- the C5 -------------------------------------------------------------------------
 function applyChannels() {
+  applySessionLevels();
   byMhz = new Map(cfg.pilots.map((p, i) => [p.mhz, i]));
-  detectors = cfg.pilots.map(p => new PassDetector({ ...thresholds(p), minLapS: cfg.minLapS }));
+  detectors = cfg.pilots.map(p => new PassDetector({ ...thresholds(p), minLapS: minLap() }));
   seen.length = 0;
   chipNow = { t: null, perf: 0 };
   buildGraphs();
@@ -702,7 +901,10 @@ link.addEventListener("record", e => {
     if (i === undefined) continue;
     if (chipNow.t === null || x.t > chipNow.t) { chipNow.t = x.t; chipNow.perf = performance.now(); }
     const pass = detectors[i].push(x.t, x.filt);
-    if (Number.isFinite(x.filt)) graphs[i]?.push(x.t, detectors[i].above(), pass && !pass.rejected ? pass.t : null);
+    if (Number.isFinite(x.filt)) {
+      graphs[i]?.push(x.t, detectors[i].above(), pass && !pass.rejected ? pass.t : null);
+      if (running) heatLogs[i]?.push(x.t, detectors[i].above());
+    }
     if (pass && !pass.rejected) onPass(i, pass);
   }
 });
@@ -745,9 +947,15 @@ function rememberName(n) {
 function assign(name, i) {
   const from = cfg.pilots.findIndex(p => p.name === name);
   if (from === i) return;
-  if (from >= 0) cfg.pilots[from].name = cfg.pilots[i].name;
+  // the Race Manager id belongs to the person, not the slot: it goes with the name
+  if (from >= 0) {
+    [cfg.pilots[from].pilotProfileId, cfg.pilots[i].pilotProfileId] = [cfg.pilots[i].pilotProfileId, cfg.pilots[from].pilotProfileId];
+    cfg.pilots[from].name = cfg.pilots[i].name;
+  } else delete cfg.pilots[i].pilotProfileId;
   cfg.pilots[i].name = name;
   picked = null;
+  applySessionLevels();
+  applyThresholds();
   save();
   buildGraphs();
   renderSetup();
@@ -835,7 +1043,7 @@ function renderSetup() {
       <div class="row3"><div class="meter"><i style="background:${COLORS[i]}"></i><b></b></div>
         <span class="seen">${t("setup.noPass")}</span>
         ${cfg.pilots.length > 1 && !linked() ? `<button class="remove ghost" aria-label="${t("setup.remove")}">×</button>` : ""}</div>`;
-    row.querySelector("input").onchange = e => { p.name = e.target.value.trim() || t("setup.pilotN", { n: i + 1 }); rememberName(p.name); save(); buildGraphs(); renderSetup(); };
+    row.querySelector("input").onchange = e => { delete p.pilotProfileId; p.name = e.target.value.trim() || t("setup.pilotN", { n: i + 1 }); rememberName(p.name); applySessionLevels(); applyThresholds(); save(); buildGraphs(); renderSetup(); };
     if (linked()) {
       for (const el of row.querySelectorAll("input, select, .find")) el.disabled = true;
     } else wireSlot(row, i);
@@ -853,13 +1061,14 @@ function renderSetup() {
   for (const b of $("segMode").children) b.classList.toggle("on", b.dataset.v === cfg.mode);
   for (const b of $("segSens").children) b.classList.toggle("on", b.dataset.v === cfg.sens);
   $("modeHint").textContent = t(cfg.mode === "race" ? "mode.race" : "mode.practice");
-  $("lapsBox").hidden = cfg.mode !== "race";
+  $("modePanel").classList.toggle("race", cfg.mode === "race");
   $("lapsOut").textContent = cfg.laps;
   $("sensHint").textContent = t(`sens.${cfg.sens}.hint`);
   $("minLapOut").textContent = t("setup.seconds", { n: cfg.minLapS });
   $("chkVoice").checked = cfg.voice;
   $("chkBeep").checked = cfg.setupBeep;
   $("chkThresholds").checked = cfg.customThresholds;
+  renderSession();
   renderThresholds();
 }
 
@@ -904,7 +1113,7 @@ $("btnAddPilot").onclick = () => {
   applyChannels();
   renderSetup();
 };
-for (const b of $("segMode").children) b.onclick = () => { cfg.mode = b.dataset.v; save(); renderSetup(); };
+for (const b of $("segMode").children) b.onclick = () => { cfg.mode = b.dataset.v; save(); applyThresholds(); renderSetup(); };
 for (const b of $("segSens").children) b.onclick = () => { cfg.sens = b.dataset.v; save(); applyThresholds(); renderSetup(); };
 $("lapsMinus").onclick = () => { cfg.laps = Math.max(1, cfg.laps - 1); save(); renderSetup(); };
 $("lapsPlus").onclick = () => { cfg.laps = Math.min(50, cfg.laps + 1); save(); renderSetup(); };
@@ -916,6 +1125,42 @@ $("minLapMinus").onclick = () => setMinLap(cfg.minLapS - (cfg.minLapS > 20 ? 5 :
 $("minLapPlus").onclick = () => setMinLap(cfg.minLapS + (cfg.minLapS >= 20 ? 5 : 1));
 $("chkVoice").onchange = e => { cfg.voice = e.target.checked; save(); };
 $("chkBeep").onchange = e => { cfg.setupBeep = e.target.checked; save(); };
+$("chkRemember").onchange = e => {
+  levelSession.remember = e.target.checked;
+  // switched on: what's tuned right now counts for this session too
+  if (levelSession.remember) for (const p of cfg.pilots) if (p.custom && Number.isFinite(p.enterDb)) rememberLevels(p);
+  saveSession();
+  renderSession();
+};
+$("btnNewSession").onclick = () => {
+  const n = countPilots(levelSession.levels), r = Object.keys(levelSession.records).length;
+  if ((n || r) && !confirm(t("session.newConfirm", { n, r }))) return;
+  Object.assign(levelSession, { startedAt: Date.now(), levels: {}, records: {} });
+  // the pilots on the setup go back to the sensitivity preset
+  for (const p of cfg.pilots) if (p.fromSession) { delete p.enterDb; delete p.exitDb; p.custom = false; p.fromSession = false; delete p.levelKey; }
+  saveSession();
+  save();
+  applyThresholds();
+  renderSetup();
+  notice("session.started");
+};
+// Audio test before a heat: is the Bluetooth speaker there? The pass beep three times
+// (a speaker that has dozed off often swallows the first one), then the voice, if it's on.
+let audioTestBusy = false;
+$("btnAudioTest").onclick = async () => {
+  if (audioTestBusy) return;
+  audioTestBusy = true;
+  $("btnAudioTest").disabled = true;
+  try {
+    for (const freq of [990, 990, 1320]) {
+      beep(freq, 140);
+      await new Promise(r => setTimeout(r, 450));
+    }
+    if (cfg.voice) say(t("say.audioTest"));
+  } finally {
+    setTimeout(() => { audioTestBusy = false; $("btnAudioTest").disabled = false; }, 600);
+  }
+};
 $("chkThresholds").onchange = e => { cfg.customThresholds = e.target.checked; save(); applyThresholds(); renderSetup(); };
 
 // ---- sounds and voice -----------------------------------------------------------------------
@@ -971,7 +1216,12 @@ function say(text) {
 
 // ---- running: the leaderboard ----------------------------------------------------------------
 function runTitle() {
-  return cfg.mode === "race" ? (cfg.laps === 1 ? t("run.race1") : t("run.race", { n: cfg.laps })) : t("run.practice");
+  const what = cfg.mode === "race" ? (cfg.laps === 1 ? t("run.race1") : t("run.race", { n: cfg.laps })) : t("run.practice");
+  // a Race Manager heat: say which one, in the preview and during the run
+  const a = running ? runAssignment : cfg.mode === "race" && linked() ? rm.assignment : null;
+  $("runHeat").textContent = a?.race?.name || "";
+  $("runHeat").hidden = !a || !a.race?.name;
+  return a ? heatTitle(a) + " · " + what : what;
 }
 
 function buildLanes() {
@@ -988,34 +1238,91 @@ function buildLanes() {
     const pips = race && cfg.laps <= 20 ? `<div class="pips">${"<i></i>".repeat(cfg.laps)}</div>` : `<div class="recent"></div>`;
     el.innerHTML = `<div class="pos">${i + 1}</div>
       <div class="who"><div class="name">${escapeHtml(p.name)}</div>
-        <div class="meta"><span class="ch">${channelName(p.mhz)}</span><span class="lapno"></span></div>${pips}</div>
+        <div class="meta"><span class="ch">${channelName(p.mhz)}</span><span class="lapno"></span>${p.fromSession ? `<span class="lvl" title="${t("session.levelsTitle")}">${t("session.levels")}</span>` : ""}</div>${pips}
+        ${race ? "" : `<button type="button" class="ghost lap-reset" data-i18n="run.resetLaps" data-i18n-title="run.resetLapsTitle"></button>`}</div>
       <div class="cur"><div class="lbl" data-i18n="run.current"></div><div class="clock">–</div></div>
+      <div class="sig" data-i18n-title="run.tuneHint"><canvas role="img" aria-label="RSSI ${escapeHtml(p.name)}"></canvas><output></output>
+        <button type="button" class="signal-handle" data-key="enterDb">Entry</button>
+        <button type="button" class="signal-handle" data-key="exitDb">Exit</button></div>
       <div class="stat last"><div class="lbl" data-i18n="run.last"></div><b>–</b></div>
       <div class="stat best"><div class="lbl" data-i18n="run.best"></div><b>–</b></div>
-      <div class="stat gap"><div class="lbl" data-i18n="${race ? "run.gap" : "run.gapBest"}"></div><b>–</b></div>
-      <div class="meter"><i style="background:${COLORS[i]}"></i><b></b></div>`;
+      ${race ? `<div class="stat gap"><div class="lbl" data-i18n="run.gap"></div><b>–</b></div>`
+        : `<div class="stat top"><div class="lbl" data-i18n="run.sessionTop" data-i18n-title="run.sessionTopTitle"></div><b>–</b><small></small></div>`}`;
     applyI18n(el);
+    el.querySelector(".lapno").textContent = race ? t("run.ready") : t("run.waiting");
+    const reset = el.querySelector(".lap-reset");
+    if (reset) reset.onclick = () => resetLaps(i);
     box.appendChild(el);
     lanes.push({ el, pos: el.querySelector(".pos"), lapno: el.querySelector(".lapno"), clock: el.querySelector(".clock"),
                  curLbl: el.querySelector(".cur .lbl"), last: el.querySelector(".last b"), best: el.querySelector(".best b"),
-                 gap: el.querySelector(".gap b"), pips: el.querySelector(".pips"), recent: el.querySelector(".recent"),
-                 meter: el.querySelector(".meter i"), mark: el.querySelector(".meter b") });
+                 gap: el.querySelector(".gap b"), top: el.querySelector(".top b"), topMore: el.querySelector(".top small"), pips: el.querySelector(".pips"), recent: el.querySelector(".recent"),
+                 graph: new RssiGraph(el.querySelector(".sig canvas"), el.querySelector(".sig output"), COLORS[i], {
+                   handles: el.querySelectorAll(".sig .signal-handle"),
+                   enabled: () => running || staged,
+                   change: (key, value) => tuneDuringRun(i, key, value),
+                 }, { history: () => graphs[i], compact: true }) });
   });
 }
 
 function escapeHtml(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
 
-async function start() {
+// Start in the setup: first the heat preview – the pilots' rows with their live
+// RSSI graphs, to check and tune them – then "Start heat" starts it for real.
+function start() {
   if (!link.connected) { notice("run.connectFirst", true); return; }
   beep(1, 1, 0);   // wake the audio on this tap, so later beeps play
+  staged = true;
+  $("btnPassBeep").hidden = cfg.mode === "race";
+  renderPassBeep();
+  applySessionLevels();
+  applyThresholds();
+  rm.pause(true);  // no new heat from the Race Manager while this one is on show
+  buildLanes();
+  $("runWhat").textContent = runTitle();
+  $("runClock").textContent = "";
+  document.body.classList.add("staged");
+  show("scrRun");
+}
+
+// Training: the pass beep on or off, right on the run screen.
+function renderPassBeep() {
+  const on = cfg.practiceBeep;
+  $("btnPassBeep").setAttribute("aria-pressed", String(on));
+  $("btnPassBeep").innerHTML = `${on ? "🔊" : "🔇"} ${escapeHtml(t(on ? "run.beepOn" : "run.beepOff"))}<small>${escapeHtml(t("run.beepHint"))}</small>`;
+}
+
+function backToSetup() {
+  if (!staged) return;
+  staged = false;
+  document.body.classList.remove("staged");
+  rm.pause(false);
+  show("scrSetup");
+  renderSetup();
+}
+
+async function startHeat() {
+  if (!staged) return;
+  if (!link.connected) { notice("run.connectFirst", true); return; }
+  staged = false;
+  document.body.classList.remove("staged");
+  beep(1, 1, 0);
   session = new Session({ mode: cfg.mode, laps: cfg.laps, pilots: cfg.pilots.length });
   passTimes = cfg.pilots.map(() => []);
   allPasses = cfg.pilots.map(() => []);
-  run = { pilots: cfg.pilots.map(p => ({ name: p.name, mhz: p.mhz })), mode: cfg.mode, laps: cfg.laps };
+  run = { id: Date.now(), pilots: cfg.pilots.map(p => ({ name: p.name, mhz: p.mhz })), mode: cfg.mode, laps: cfg.laps,
+          status: cfg.pilots.map(() => null) };   // per pilot: null | "dnf" | "dns"
+  heatLogs = cfg.pilots.map(() => new HeatLog());
+  logViews = cfg.pilots.map(() => ({ start: null, end: null, sel: null }));
   editing = false;
   runNo++;
   disarmStop();
   runAssignment = cfg.mode === "race" && linked() ? rm.assignment : null;
+  // A race that isn't one of the Race Manager's heats can't be sent: keep why, for the results.
+  run.rmWhy = runAssignment || cfg.mode !== "race" || !rm.cfg.enabled ? null
+    : rm.state !== "ready" ? "rm.whyOffline"
+    : !rm.assignment ? "rm.whyNoHeat"
+    : rm.assignment.assignmentId === ignoredAssignment ? "rm.whyManual"
+    : "rm.whyTooMany";
   runStartedAt = Date.now();
   runSent = null;
   rm.pause(true);
@@ -1055,6 +1362,11 @@ function onPass(i, pass) {
     seen[i] = { at: performance.now(), peak: pass.peakDb };
     // the test beep: on the setup screen only (not on the results), and it can be switched off
     if (cfg.setupBeep && !$("scrSetup").hidden && !scanning) beep(990, 80, 0.12);
+    if (staged && lanes[i]) {   // preview: the row lights up, so the gate is seen to work
+      lanes[i].el.classList.remove("flash");
+      void lanes[i].el.offsetWidth;
+      lanes[i].el.classList.add("flash");
+    }
     return;
   }
   // Every pass after GO is kept (also after the finish), so the results can be corrected.
@@ -1070,10 +1382,12 @@ function onPass(i, pass) {
   void lane.el.offsetWidth;
   lane.el.classList.add("flash");
   navigator.vibrate?.(60);
-  if (r.kind === "start") { beep(990, 100); say(t("say.pilotGo", { who })); return; }
+  const sound = cfg.mode === "race" || cfg.practiceBeep;   // training: the beep can be switched off
+  if (r.kind === "start") { if (sound) beep(990, 100); say(t("say.pilotGo", { who })); return; }
   if (r.kind === "holeshot") { beep(990, 100); return; }
-  beep(r.best ? 1320 : 990, 140);
+  if (sound) beep(r.best ? 1320 : 990, 140);
   lane.last.textContent = formatLap(r.lapS);
+  if (cfg.mode !== "race") addRecord(cfg.pilots[i], session.pilots[i].laps);
   if (lane.recent) {
     const s = session.pilots[i];
     lane.recent.innerHTML = s.laps.slice(-5).map(x => `<span class="chip${x === s.best ? " best" : ""}">${formatLap(x)}</span>`).join("");
@@ -1088,19 +1402,74 @@ function onPass(i, pass) {
   }
 }
 
+// Training: a pilot starts over. Their laps so far are gone (from the board and the
+// results); the next pass starts lap 1. The session's best laps stay.
+function resetLaps(i) {
+  if (!running || !session || session.mode === "race") return;
+  session.pilots[i] = { lastT: null, laps: [], best: null, finished: false, finishT: null };
+  passTimes[i] = [];
+  allPasses[i] = [];
+  const lane = lanes[i];
+  lane.last.textContent = "–";
+  if (lane.recent) lane.recent.innerHTML = "";
+  lane.el.classList.remove("flash");
+  void lane.el.offsetWidth;
+  lane.el.classList.add("flash");
+  beep(660, 90);
+  saveRun(false);
+}
+
+// The session's records per pilot, as in RotorHazard: the fastest training lap and the
+// fastest 3 consecutive laps. Kept until "New session"; "Reset laps" starts a new run of
+// laps (3 in a row never span a reset).
+// the key the pilot's records already sit under (id or name), else the first one
+const recordKey = p => {
+  const keys = pilotKeys(p);
+  return keys.find(k => levelSession.records[k]) || keys[0] || "name:" + p.name.trim().toLowerCase();
+};
+function addRecord(p, laps) {
+  const key = recordKey(p), rec = levelSession.records[key] || {};
+  const lapS = laps.at(-1);
+  rec.name = p.name;
+  if (!(rec.bestLap <= lapS)) rec.bestLap = lapS;
+  if (laps.length >= 3) {
+    const three = laps.slice(-3), total = three[0] + three[1] + three[2];
+    if (!(rec.best3?.total <= total)) rec.best3 = { total, laps: three };
+  }
+  rec.at = Date.now();
+  delete rec.laps;   // the earlier "three fastest laps"
+  levelSession.records[key] = rec;
+  saveSession();
+}
+function renderTop(lane, p) {
+  const rec = levelSession.records[recordKey(p)];
+  const best = rec?.bestLap ? formatLap(rec.bestLap) : "–";
+  const three = rec?.best3 ? t("run.consec3", { s: formatLap(rec.best3.total) }) : t("run.consec3", { s: "–" });
+  if (lane.top.textContent !== best) lane.top.textContent = best;
+  if (lane.topMore.textContent !== three) {
+    lane.topMore.textContent = three;
+    lane.topMore.title = rec?.best3 ? rec.best3.laps.map(formatLap).join(" + ") : "";
+  }
+}
+
 // STOP has to be pressed twice (or Esc twice) within 3 s: one slip doesn't end a heat.
 function disarmStop() {
   clearTimeout(stopArmed);
   stopArmed = 0;
   $("btnStop").classList.remove("armed");
-  $("btnStop").textContent = t("run.stop");
+  stopLabel();
+}
+// The label says how to stop by key: "2× Esc", or "Esc" once it is armed.
+function stopLabel() {
+  const armed = $("btnStop").classList.contains("armed");
+  $("btnStop").innerHTML = `${escapeHtml(t(armed ? "run.stopConfirm" : "run.stop"))}<small>${escapeHtml(t(armed ? "run.stopKeyArmed" : "run.stopKey"))}</small>`;
 }
 function requestStop() {
   if (!running) return;
   if (cfg.mode === "race" && session.goT === null) { stop(); return; }   // still counting down: nothing to lose
   if (stopArmed) { stop(); return; }
   $("btnStop").classList.add("armed");
-  $("btnStop").textContent = t("run.stopConfirm");
+  stopLabel();
   stopArmed = setTimeout(disarmStop, 3000);
 }
 
@@ -1134,11 +1503,18 @@ function stop() {
   renderRmResult();
   show("scrResults");
   saveRun(true);
+  saveLogs();
 }
 
 // Order on the board: a race by laps and crossing time, practice by best lap.
+// DNF, then DNS, go to the back; the others keep the order they flew.
+const STATUS_RANK = { dnf: 1, dns: 2 };
 function order() {
-  if (run.mode === "race") return session.standings();
+  if (run.mode === "race") {
+    const st = run.status || [];
+    return session.standings().map((i, k) => ({ i, k, r: STATUS_RANK[st[i]] || 0 }))
+      .sort((a, b) => a.r - b.r || a.k - b.k).map(x => x.i);
+  }
   return run.pilots.map((_, i) => i).sort((a, b) =>
     (session.pilots[a].best ?? Infinity) - (session.pilots[b].best ?? Infinity) || a - b);
 }
@@ -1166,12 +1542,17 @@ function gapText(i, leader) {
 function renderBoard(now) {
   const ord = order(), leader = ord[0], fastest = fastestPilot();
   const race = cfg.mode === "race";
+  // While an Entry/Exit handle is held, the rows stay where they are: the pilot
+  // being tuned doesn't slide away under the pointer. They re-sort on release.
+  const holding = lanes.some(l => l.graph.drag);
   ord.forEach((i, place) => {
     const s = session.pilots[i], lane = lanes[i];
     if (!lane) return;
     const started = s.lastT !== null;
-    lane.el.style.setProperty("--pos", place);
-    lane.pos.textContent = race || s.best !== null ? place + 1 : "–";
+    if (!holding) {
+      lane.el.style.setProperty("--pos", place);
+      lane.pos.textContent = race || s.best !== null ? place + 1 : "–";
+    }
     lane.el.classList.toggle("finished", s.finished);
     const lapCount = s.laps.length;
     lane.lapno.innerHTML = s.finished ? `<span class="flag"></span>${t("run.finished")}`
@@ -1183,10 +1564,12 @@ function renderBoard(now) {
       : !started || now === null ? "–" : formatLap(Math.max(0, now - s.lastT));
     lane.best.textContent = formatLap(s.best);
     lane.best.classList.toggle("fastest", i === fastest && cfg.pilots.length > 1);
-    const g = gapText(i, leader);
-    lane.gap.textContent = g === null ? t("run.leader") : g;
-    lane.gap.classList.toggle("leader", g === null);
-    setMeter(lane.meter, lane.mark, i);
+    if (lane.gap) {
+      const g = gapText(i, leader);
+      lane.gap.textContent = g === null ? t("run.leader") : g;
+      lane.gap.classList.toggle("leader", g === null);
+    }
+    if (lane.top) renderTop(lane, cfg.pilots[i]);
   });
 }
 
@@ -1196,6 +1579,7 @@ setInterval(() => {
     $("signalStatus").textContent = scanning ? t("sig.paused") : !link.connected ? t("sig.disconnected") : graphs.some(g => g.hasData) ? "" : t("sig.waiting");
     graphs.forEach((g, i) => g.draw(nowChip(), detectors[i]));
   }
+  if (running || staged) lanes.forEach((lane, i) => lane.graph.draw(nowChip(), detectors[i]));
   const now = nowChip();
   if (running && session) {
     if (cfg.mode === "race" && session.goT !== null && now !== null) {
@@ -1241,7 +1625,7 @@ function rebuildSession() {
   }));
   session = s;
 }
-const corrected = () => allPasses.some(l => l.some(x => x.off || x.added));
+const corrected = () => allPasses.some(l => l.some(x => x.off || x.added || x.moved));
 // Once the result is with the race manager it stays as sent – unless it comes back.
 function canEdit() {
   const item = runSent && rm.outbox.find(x => x.id === runSent);
@@ -1259,10 +1643,10 @@ function editRows(i) {
     } else if (!x.counted) {
       html += `<tr class="nc"><td>${t("res.notCounted")}</td><td class="num">${since}</td><td class="act">${btn("del", k, "×", "res.delPass")}</td></tr>`;
     } else if (n === 0) {
-      html += `<tr class="hs${x.added ? " added" : ""}"><td>${t(race ? "res.holeshot" : "res.start")}</td><td class="num">${race ? formatLap(x.t - session.goT) : ""}</td><td class="act">${btn("del", k, "×", "res.delPass")}</td></tr>`;
+      html += `<tr class="hs${x.added ? " added" : ""}${x.moved ? " moved" : ""}"><td>${t(race ? "res.holeshot" : "res.start")}</td><td class="num">${race ? formatLap(x.t - session.goT) : ""}</td><td class="act">${btn("del", k, "×", "res.delPass")}</td></tr>`;
     } else {
       const lap = x.t - prev;
-      html += `<tr class="${lap === session.pilots[i].best ? "best" : ""}${x.added ? " added" : ""}"><td>${t("run.lap")} ${n}</td><td class="num">${formatLap(lap)}</td>
+      html += `<tr class="${lap === session.pilots[i].best ? "best" : ""}${x.added ? " added" : ""}${x.moved ? " moved" : ""}"><td>${t("run.lap")} ${n}</td><td class="num">${formatLap(lap)}</td>
         <td class="act">${btn("split", k, "✂", "res.splitLap", ` data-mid="${(prev + x.t) / 2}"`)}${btn("del", k, "×", "res.delPass")}</td></tr>`;
     }
     if (x.counted) { prev = x.t; n++; }
@@ -1275,7 +1659,7 @@ function viewRows(i) {
   const counted = allPasses[i].filter(x => x.counted);
   let html = race && passTimes[i].length && session.goT !== null
     ? `<tr class="hs"><td>${t("res.holeshot")}</td><td class="num">${formatLap(passTimes[i][0] - session.goT)}</td></tr>` : "";
-  html += s.laps.map((x, k) => `<tr class="${x === s.best ? "best" : ""}${counted[k + 1]?.added ? " added" : ""}"><td>${t("run.lap")} ${k + 1}</td><td class="num">${formatLap(x)}</td></tr>`).join("");
+  html += s.laps.map((x, k) => `<tr class="${x === s.best ? "best" : ""}${counted[k + 1]?.added ? " added" : ""}${counted[k + 1]?.moved ? " moved" : ""}"><td>${t("run.lap")} ${k + 1}</td><td class="num">${formatLap(x)}</td></tr>`).join("");
   return s.laps.length || html ? `<table>${html}</table>` : `<p class="muted">${t("res.noLaps")}</p>`;
 }
 
@@ -1284,9 +1668,28 @@ $("resultsCard").onclick = e => {
   if (!b || !session) return;
   const act = b.dataset.act;
   if (act === "edit") { editing = !editing && canEdit(); renderResults(); return; }
+  if (act === "zoomAll") { logGraphs[+b.dataset.i]?.zoomAll(); return; }
+  if (act === "logClose") { openLog(+b.dataset.i, false); return; }
   if (!canEdit()) return;
+  if (act === "status") {
+    const i = +b.dataset.i, st = b.dataset.s;
+    run.status = run.status || run.pilots.map(() => null);
+    run.status[i] = run.status[i] === st ? null : st;
+    renderResults();
+    renderRmResult();
+    saveRun();
+    return;
+  }
   if (act === "reset") {
-    for (const l of allPasses) for (let k = l.length - 1; k >= 0; k--) { if (l[k].added) l.splice(k, 1); else l[k].off = false; }
+    for (const l of allPasses) {
+      for (let k = l.length - 1; k >= 0; k--) {
+        const x = l[k];
+        if (x.added) { l.splice(k, 1); continue; }
+        x.off = false;
+        if (x.moved) { x.t = x.orig; x.moved = false; }
+      }
+      l.sort((a, b) => a.t - b.t);
+    }
   } else {
     const l = allPasses[+b.dataset.i], k = +b.dataset.k, x = l[k];
     if (!x) return;
@@ -1311,25 +1714,116 @@ function renderResults() {
   let html = `<div class="res-head"><h2>${t(race ? "res.race" : "res.practice")}${corrected() ? `<span class="tag">${t("res.corrected")}</span>` : ""}</h2>${tools}</div>
     ${editing ? `<p class="muted edit-hint">${t("res.editHint")}</p>` : !canEdit() ? `<p class="muted edit-hint">${t("res.editLocked")}</p>` : ""}
     <table class="summary"><tr><th>${t("res.pos")}</th><th>${t("res.pilot")}</th><th class="num">${t("res.laps")}</th>
-    ${race ? `<th class="num">${t("res.holeshot")}</th><th class="num">${t("res.total")}</th>` : ""}<th class="num">${t("res.best")}</th><th class="num">${t("res.avg")}</th></tr>`;
+    ${race ? `<th class="num">${t("res.holeshot")}</th><th class="num">${t("res.total")}</th>` : ""}<th class="num">${t("res.best")}</th><th class="num">${t("res.avg")}</th>${race ? "<th></th>" : ""}</tr>`;
+  const anyLog = heatLogs.some(l => l?.length);   // the RSSI log of the heat, under each pilot
   ord.forEach((i, place) => {
     const p = run.pilots[i], s = session.pilots[i], laps = s.laps;
     const avg = laps.length ? laps.reduce((a, b) => a + b, 0) / laps.length : null;
-    html += `<tr style="--c:${COLORS[i]}"><td class="p"><span>${place + 1}</span></td>
-      <td class="nm">${escapeHtml(p.name)}<small>${channelName(p.mhz)}</small></td>
+    const st = race ? run.status?.[i] : null;
+    const stBtn = k => `<button class="ghost${st === k ? " on" : ""}" data-act="status" data-i="${i}" data-s="${k}"${canEdit() ? "" : " disabled"}
+      title="${t("res." + k + "Title")}" aria-pressed="${st === k}">${k.toUpperCase()}</button>`;
+    html += `<tr style="--c:${COLORS[i]}" class="prow${st ? " out" : ""}"><td class="p"><span>${place + 1}</span></td>
+      <td class="nm">${escapeHtml(p.name)}<small>${channelName(p.mhz)}</small>${st ? `<span class="stag">${st.toUpperCase()}</span>` : ""}</td>
       <td class="num">${laps.length}</td>
       ${race ? `<td class="num">${passTimes[i].length && session.goT !== null ? formatLap(passTimes[i][0] - session.goT) : "–"}</td>` : ""}
       ${race ? `<td class="num">${s.finished ? formatLap(s.finishT - session.goT) : "–"}</td>` : ""}
       <td class="num${i === fastest && run.pilots.length > 1 ? " fastest" : ""}">${formatLap(s.best)}</td>
-      <td class="num">${formatLap(avg)}</td></tr>`;
+      <td class="num">${formatLap(avg)}</td>${race ? `<td class="st">${stBtn("dnf")}${stBtn("dns")}</td>` : ""}</tr>`;
+    if (anyLog) {
+      const open = !!logViews[i]?.open;
+      html += `<tr class="logrow" style="--c:${COLORS[i]}"><td></td><td colspan="${race ? 7 : 4}"><div class="log-mini${open ? " open" : ""}">
+        <span class="log-plot"><canvas data-log="${i}" role="img" aria-label="${t("res.log")} ${escapeHtml(p.name)}" title="${open ? "" : t("res.logOpen")}"></canvas></span>
+        <span class="log-btns"><button class="ghost" data-act="logClose" data-i="${i}">${t("res.logClose")}</button>
+        <button class="ghost" data-act="zoomAll" data-i="${i}" title="${t("res.logAllTitle")}">${t("res.logAll")}</button></span></div></td></tr>`;
+    }
   });
-  html += `</table><div class="details"><h2>${t("res.details")}</h2><div class="results-grid">`;
+  html += `</table>${anyLog ? `<p class="muted log-note">${t(canEdit() ? "res.logHint" : "res.logHintLocked")}</p>` : ""}`;
+  html += `<div class="details"><h2>${t("res.details")}</h2><div class="results-grid">`;
   ord.forEach(i => {
     const p = run.pilots[i];
     html += `<div class="pilot-result" style="--c:${COLORS[i]}"><h3>${escapeHtml(p.name)}</h3>${editing ? editRows(i) : viewRows(i)}</div>`;
   });
-  $("resultsCard").innerHTML = html + "</div></div>";
+  html += "</div></div>";
+  $("resultsCard").innerHTML = html;
   $("resultsCard").classList.toggle("editing", editing);
+  buildLogGraphs();
+}
+
+// What each marker in pilot i's log is: counted (H/S, 1, 2 …), not counted, removed.
+function logPasses(i) {
+  const race = run.mode === "race";
+  let n = 0;
+  return allPasses[i].map(x => {
+    if (x.off) return { t: x.t, kind: "off" };
+    if (!x.counted) return { t: x.t, kind: "nc", label: "–" };
+    const label = n === 0 ? (race ? "H" : "S") : String(n);
+    n++;
+    return { t: x.t, kind: "counted", label };
+  });
+}
+
+function buildLogGraphs() {
+  logGraphs = [];
+  for (const canvas of $("resultsCard").querySelectorAll("canvas[data-log]")) {
+    const i = +canvas.dataset.log;
+    logViews[i] = logViews[i] || { start: null, end: null, sel: null };
+    const g = new HeatLogGraph(canvas, {
+      log: heatLogs[i] || new HeatLog(), color: COLORS[i], goT: run.mode === "race" ? session.goT : null,
+      passes: () => logPasses(i), thresholds: () => thresholds(cfg.pilots[i] || {}),
+      editable: () => canEdit(), view: logViews[i],
+      onMove: (k, tNew) => movePass(i, k, tNew),
+      compact: () => !logViews[i].open, onExpand: () => openLog(i, true),
+    });
+    logGraphs[i] = g;
+    g.draw();
+  }
+}
+
+// Open (large, editable) or close a pilot's log, without rebuilding the page.
+function openLog(i, open) {
+  const v = logViews[i];
+  if (!v) return;
+  v.open = open;
+  if (!open) { v.start = v.end = null; v.sel = null; }
+  const canvas = $("resultsCard").querySelector(`canvas[data-log="${i}"]`);
+  if (!canvas) return;
+  canvas.closest(".log-mini").classList.toggle("open", open);
+  canvas.title = open ? "" : t("res.logOpen");
+  logGraphs[i]?.draw();
+  if (open) canvas.focus({ preventScroll: true });
+}
+
+// A pass dragged in the log: the laps of this pilot are worked out again.
+function movePass(i, k, tNew) {
+  if (!canEdit()) return;
+  const l = allPasses[i], x = l[k];
+  if (!x || x.off) return;
+  if (x.orig === undefined) x.orig = x.t;
+  x.t = tNew;
+  x.moved = Math.abs(x.t - x.orig) > 0.0005;
+  l.sort((a, b) => a.t - b.t);
+  logViews[i].sel = l.indexOf(x);
+  rebuildSession();
+  renderResults();
+  renderRmResult();
+  saveRun();
+  $("resultsCard").querySelector(`canvas[data-log="${i}"]`)?.focus({ preventScroll: true });
+}
+addEventListener("resize", () => { if (!$("scrResults").hidden) logGraphs.forEach(g => g?.draw()); });
+
+// The heat's RSSI log is big: kept apart from the last run, written once at the end.
+const LOG_KEY = "fpvsbg.lastRunLog";
+function saveLogs() {
+  if (!run) return;
+  try { localStorage.setItem(LOG_KEY, JSON.stringify({ id: run.id, logs: heatLogs.map(l => l.pack()) })); }
+  catch (e) { try { localStorage.removeItem(LOG_KEY); } catch (e2) {} }
+}
+function loadLogs() {
+  try {
+    const d = JSON.parse(localStorage.getItem(LOG_KEY));
+    if (d && run?.id && d.id === run.id && Array.isArray(d.logs)) return d.logs.map(x => HeatLog.unpack(x));
+  } catch (e) {}
+  return run.pilots.map(() => new HeatLog());
 }
 
 function saveCsv() {
@@ -1370,6 +1864,9 @@ function restoreRun() {
   runAssignment = d.runAssignment;
   runSent = d.runSent;
   runEndedAt = d.runEndedAt || d.savedAt;
+  run.status = run.status || run.pilots.map(() => null);
+  heatLogs = loadLogs();
+  logViews = run.pilots.map(() => ({ start: null, end: null, sel: null }));
   runNo++;
   session = new Session({ mode: run.mode, laps: run.laps, pilots: run.pilots.length });
   if (d.goT !== null && d.goT !== undefined) session.go(d.goT);
@@ -1408,7 +1905,7 @@ function linked() { return !!rm.assignment && rm.assignment.assignmentId !== ign
 // pilot profile id, which stays with the slot).
 function applyAssignment() {
   const a = rm.assignment;
-  if (!a || running || a.assignmentId === ignoredAssignment) return;
+  if (!a || running || staged || a.assignmentId === ignoredAssignment) return;
   if (a.slots.length > MAX_PILOTS) { notice("rm.tooMany", true, { n: a.slots.length, max: MAX_PILOTS }); return; }
   cfg.pilots = a.slots.map(s => ({ name: s.displayName, mhz: s.frequencyMHz, pilotProfileId: s.pilotProfileId, slot: s.slot }));
   cfg.mode = "race";
@@ -1458,7 +1955,18 @@ function renderRm() {
 function renderRmResult() {
   const a = runAssignment;
   $("rmResult").hidden = !a || !session;
-  if (!a || !session) { $("btnAgain").textContent = t("res.again"); return; }
+  if (!a || !session) {
+    $("btnAgain").textContent = t("res.again");
+    // a race while the Race Manager is switched on, but not one of its heats: say so
+    if (session && run?.rmWhy) {
+      $("rmResult").hidden = false;
+      $("rmResultHeat").textContent = t("rm.notLinked");
+      $("btnRmSend").hidden = true;
+      $("rmResultStatus").textContent = t(run.rmWhy);
+      $("rmResultStatus").className = "rm-status error";
+    }
+    return;
+  }
   $("rmResultHeat").textContent = heatTitle(a);
   const item = runSent && rm.outbox.find(x => x.id === runSent);
   const empty = passTimes.every(l => !l.length);   // nobody crossed the gate: nothing to report
@@ -1500,13 +2008,13 @@ rm.addEventListener("outbox", () => {
 
 $("chkRm").onchange = e => { rm.cfg.enabled = e.target.checked; rm.saveCfg(); rm.start(); renderSetup(); };
 $("rmToken").onchange = e => { rm.cfg.token = e.target.value.trim(); rm.saveCfg(); rm.start(); };
-$("rmBase").onchange = e => { rm.cfg.base = e.target.value.trim() || DEFAULT_BASE; rm.saveCfg(); rm.start(); };
+$("rmBase").onchange = e => { rm.cfg.base = normalizeBase(e.target.value); e.target.value = rm.cfg.base; rm.saveCfg(); rm.start(); };
 $("btnUnlink").onclick = () => { ignoredAssignment = rm.assignment?.assignmentId; renderSetup(); };
 $("btnRelink").onclick = () => { ignoredAssignment = null; applyAssignment(); renderSetup(); };
 $("btnRmSend").onclick = () => {
   if (!runAssignment || !session || passTimes.every(l => !l.length)) return;
   editing = false;
-  const body = buildEvidence({ assignment: runAssignment, session, passTimes, order: order(), endedAt: runEndedAt });
+  const body = buildEvidence({ assignment: runAssignment, session, passTimes, order: order(), endedAt: runEndedAt, status: run.status });
   runSent = rm.report(runAssignment, body).id;
   renderResults();
   renderRmResult();
@@ -1638,7 +2146,7 @@ function renderBrandDraft() {
   for (const b of $("brandSwatches").querySelectorAll("button")) b.classList.toggle("on", b.dataset.c.toLowerCase() === d.color.toLowerCase());
   $("brandCustom").value = d.color;
 }
-$("btnBrand").onclick = () => { if (!running) openBrand(false); };
+$("btnBrand").onclick = () => { if (!running && !staged) openBrand(false); };
 $("brandNameIn").oninput = e => { brandDraft.name = e.target.value.slice(0, 24); renderBrandDraft(); };
 $("brandCustom").oninput = e => { brandDraft.color = e.target.value; renderBrandDraft(); };
 $("brandPick").onclick = () => $("brandFile").click();
@@ -1664,6 +2172,12 @@ $("brandDlg").addEventListener("keydown", e => {
 });
 
 // ---- language -------------------------------------------------------------------------------
+// Support: a note with the way to the project's GitHub issues.
+$("lnkSupport").onclick = e => { e.preventDefault(); $("supportDlg").hidden = false; $("supportClose").focus(); };
+$("supportClose").onclick = () => { $("supportDlg").hidden = true; };
+$("supportDlg").addEventListener("click", e => { if (e.target === $("supportDlg")) $("supportDlg").hidden = true; });
+$("supportDlg").addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); $("supportDlg").hidden = true; } });
+
 function renderLanguage() {
   applyI18n();
   renderConn();
@@ -1671,6 +2185,8 @@ function renderLanguage() {
   $("signalToggleLabel").textContent = $("signalBody").hidden ? t("sig.show") : t("sig.hide");
   if (!$("scrSetup").hidden) renderSetup();
   if (session) $("runWhat").textContent = runTitle();
+  stopLabel();
+  renderPassBeep();
   if (!$("scrResults").hidden) { renderResults(); renderRmResult(); }
   if (!$("noUsb").hidden) $("noUsb").textContent = noUsbText(whyNoTransport());
 }
@@ -1692,10 +2208,49 @@ $("btnSignalHelp").onclick = () => {
 $("btnConnect").onclick = () => link.connect();
 $("btnStart").onclick = start;
 $("btnStop").onclick = requestStop;
+$("btnHeatStart").onclick = startHeat;
+$("btnBack").onclick = backToSetup;
+
+// On quit, everything of this event goes, so the next start is a really fresh session.
+// The Race Manager token is made anew for every event: it goes too (the address stays).
+// Kept: the roster (regular pilots), language, look, layout and the sound/detection preferences.
+function wipeSession() {
+  cfg.pilots = [{ name: "Pilot 1", mhz: DEFAULT_CHANNELS[0] }];
+  cfg.customThresholds = false;
+  save();
+  Object.assign(levelSession, { startedAt: Date.now(), levels: {}, records: {} });
+  saveSession();
+  rm.outbox = [];
+  rm.saveOutbox();
+  rm.cfg.token = "";
+  rm.cfg.enabled = false;
+  rm.saveCfg();
+  for (const k of [LAST_KEY, LOG_KEY]) { try { localStorage.removeItem(k); } catch (e) {} }
+}
+
+// Quit: close the receiver, stop the starter's server (its window closes), then this window.
+$("btnQuit").onclick = async () => {
+  if (running || staged) return;
+  const queued = rm.outbox.filter(x => x.state === "queued").length;
+  if (!confirm(t("quit.confirm") + (queued ? "\n\n" + t("quit.queued", { n: queued }) : ""))) return;
+  $("btnQuit").disabled = true;
+  try { await link.disconnect(); } catch (e) {}
+  let ok = false;
+  try { ok = (await fetch("/__quit", { method: "POST", headers: { "X-Timer-Quit": "1" } })).ok; } catch (e) {}
+  if (!ok) { $("btnQuit").disabled = false; alert(t("quit.failed")); return; }
+  wipeSession();
+  $("quitDone").hidden = false;
+  setTimeout(() => window.close(), 300);   // works in the app window the starter opened
+};
+$("btnPassBeep").onclick = () => { cfg.practiceBeep = !cfg.practiceBeep; save(); renderPassBeep(); };
 // Keys for the race director: Space starts (setup), Esc stops (twice) or aborts the countdown.
 document.addEventListener("keydown", e => {
-  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || !$("brandDlg").hidden) return;
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || !$("brandDlg").hidden || !$("supportDlg").hidden) return;
   if (e.key === "Escape" && running) { e.preventDefault(); requestStop(); }
+  else if (staged && (e.key === "Escape" || e.key === " ") && !e.target.closest?.("input, select, textarea")) {
+    e.preventDefault();
+    e.key === " " ? startHeat() : backToSetup();
+  }
   else if (e.key === " " && !running && !scanning && !tileDrag && !$("scrSetup").hidden && !e.target.closest?.("input, select, textarea")) {
     e.preventDefault();
     start();
