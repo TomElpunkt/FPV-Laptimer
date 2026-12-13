@@ -26,6 +26,13 @@ für die optionale Anbindung an einen Race Manager.
 
 ## Download und Start
 
+**Direkt herunterladen (aktuelle Version v1.0.0-beta.3):**
+
+### [⬇ Windows](https://github.com/TomElpunkt/FPV-Laptimer/releases/download/v1.0.0-beta.3/RaceTimer-Windows-v1.0.0-beta.3.zip) &nbsp;·&nbsp; [⬇ macOS](https://github.com/TomElpunkt/FPV-Laptimer/releases/download/v1.0.0-beta.3/RaceTimer-macOS-v1.0.0-beta.3.zip)
+
+Du brauchst nur das Paket für dein System. Den grünen Button „Code“ brauchst du nicht,
+der ist nur für Entwickler. Ältere Versionen stehen unter **[Releases](../../releases)**.
+
 Unter **[Releases](../../releases)** gibt es zwei Pakete:
 
 | Paket | Für | Starten |
