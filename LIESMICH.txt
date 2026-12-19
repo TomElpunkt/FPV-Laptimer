@@ -47,10 +47,16 @@ Hintergrundfarbe. Das wird nur auf diesem Computer gespeichert. Ändern geht
 jederzeit mit einem Klick auf das Bild oben links. Der Simulator merkt sich
 seine eigenen Einstellungen, fragt also beim ersten Mal ebenfalls.
 
+Liveansicht am Handy
+--------------------
+Piloten sehen ihre Zeiten am Handy. Laptop und Handys ins selbe 2,4-GHz-WLAN
+(Reiserouter), im Setup "Liveansicht (Handy)" einschalten, QR-Codes scannen.
+Fragt Mac oder Windows nach eingehenden Verbindungen: erlauben.
+
 Ohne Hardware testen
 --------------------
 "Start-Simulator.bat" (Windows) bzw. "Start-Simulator.command" (Mac) startet den Timer mit einem simulierten Empfänger:
-vier Quads fliegen virtuell durchs Gate. Praktisch, um die Oberfläche zu
+virtuelle Quads fliegen virtuell durchs Gate. Praktisch, um die Oberfläche zu
 ändern und auszuprobieren. Die Einstellungen des Simulators sind getrennt
 vom echten Timer.
 

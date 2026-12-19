@@ -4,7 +4,7 @@
 
 Ein Rundentimer für FPV-Rennen, der komplett im Browser läuft. Ein ESP32-C5 mit
 [C5MK-Firmware](https://github.com/LouisHitchcock/FPVGateC5MK) hängt per USB am
-Laptop und misst die Signalstärke von bis zu vier Quads. Die Durchflug-Erkennung,
+Laptop und misst die Signalstärke von bis zu acht Quads. Die Durchflug-Erkennung,
 die Rundenzählung und die Oberfläche laufen im Browser. Internet braucht es nur
 für die optionale Anbindung an einen Race Manager.
 
@@ -12,7 +12,7 @@ für die optionale Anbindung an einen Race Manager.
 
 ## Funktionen
 
-- Training (Runden ohne Ende) und Rennen (3-2-1-GO, Holeshot, Runden bis zum Sieg) für 1–4 Piloten
+- Training (Runden ohne Ende) und Rennen (3-2-1-GO, Holeshot, Runden bis zum Sieg) für 1–8 Piloten
 - Live-Rangliste mit aktueller, letzter und bester Runde und Abstand, dazu Sprachansage der Rundenzeiten
 - Rundenkorrektur im Ergebnis: falschen Durchflug entfernen oder verpasste Runde teilen
 - Der letzte Lauf wird gesichert und übersteht so auch einen Neustart des Browsers
@@ -26,9 +26,9 @@ für die optionale Anbindung an einen Race Manager.
 
 ## Download und Start
 
-**Direkt herunterladen (aktuelle Version v1.0.0-beta.3):**
+**Direkt herunterladen (aktuelle Version v1.0.0-beta.4):**
 
-### [⬇ Windows](https://github.com/TomElpunkt/FPV-Laptimer/releases/download/v1.0.0-beta.3/RaceTimer-Windows-v1.0.0-beta.3.zip) &nbsp;·&nbsp; [⬇ macOS](https://github.com/TomElpunkt/FPV-Laptimer/releases/download/v1.0.0-beta.3/RaceTimer-macOS-v1.0.0-beta.3.zip)
+### [⬇ Windows](https://github.com/TomElpunkt/FPV-Laptimer/releases/download/v1.0.0-beta.4/RaceTimer-Windows-v1.0.0-beta.4.zip) &nbsp;·&nbsp; [⬇ macOS](https://github.com/TomElpunkt/FPV-Laptimer/releases/download/v1.0.0-beta.4/RaceTimer-macOS-v1.0.0-beta.4.zip)
 
 Du brauchst nur das Paket für dein System. Den grünen Button „Code“ brauchst du nicht,
 der ist nur für Entwickler. Ältere Versionen stehen unter **[Releases](../../releases)**.
@@ -73,8 +73,25 @@ Die 3D-Dateien der Antenne liegen im Ordner [antenna/](antenna/) (STEP).
 ### Ohne Hardware ausprobieren
 
 `Start-Simulator.bat` bzw. `Start-Simulator.command` startet den Timer mit einem
-simulierten Empfänger (vier virtuelle Quads) und einem simulierten Race Manager
+simulierten Empfänger (virtuelle Quads) und einem simulierten Race Manager
 unter `http://localhost:8766/timer/?sim`.
+
+## Liveansicht am Handy
+
+Piloten sehen ihre Zeiten am eigenen Handy, mit abschaltbarer Ansage. Laptop und
+Handys müssen im selben lokalen Netz sein (Reiserouter oder WLAN), Internet ist
+dafür nicht nötig.
+
+1. Im Setup die Kachel **Liveansicht (Handy)** einschalten.
+2. WLAN-Name und Passwort eintragen, dann die beiden QR-Codes scannen lassen
+   (Klick vergrößert, dort auch Drucken).
+
+- Nur **2,4-GHz-WLAN** verwenden, 5 GHz stört die Videokanäle.
+- Fragt Mac oder Windows, ob eingehende Verbindungen erlaubt sind: erlauben
+  (unter Windows für das Netz, in dem der Router ist, meist „Privat“).
+- Wer im WLAN ist, kann die Seite öffnen: Namen und Zeiten, sonst nichts.
+  Bedienen lässt sich der Timer von dort nicht.
+- Port 8865 (Simulator 8866). Aus = Port geschlossen.
 
 ## Race Manager
 

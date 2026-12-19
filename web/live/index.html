@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<!-- Live view for the pilots' phones, over the local network. One file on purpose:
+     the server's LAN listener serves only this page and /state (the timer's
+     current times, sent by timer/live.js). Read-only. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d10">
+<title>RaceTimer Live</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --brand: #b82d1e; --c: #3d8bff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #000; color: #f2f4f7; font: 16px/1.4 system-ui, sans-serif; }
+  body { min-height: 100vh; background: linear-gradient(160deg, var(--brand) 0%, #000 55%) fixed; padding: 12px 12px 40px; }
+  main { max-width: 520px; margin: 0 auto; display: grid; gap: 12px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  button { font: inherit; font-weight: 600; color: inherit; background: #1c2026; border: 1px solid #353b45; border-radius: 8px; min-height: 44px; padding: 8px 14px; }
+  .card { background: #14171c; border: 1px solid #262b33; border-radius: 12px; padding: 14px; }
+  .muted { color: #7d8591; font-size: 14px; }
+  .pilots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .pilots button { display: flex; align-items: center; gap: 8px; text-align: left; min-height: 54px; border-left: 6px solid var(--c); }
+  .pilots button small { color: #7d8591; margin-left: auto; }
+  .who { display: flex; align-items: center; gap: 10px; border-left: 6px solid var(--c); }
+  .who b { font-size: 24px; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .who .ch { font-size: 13px; color: #b4bac4; }
+  .who button { margin-left: auto; flex: none; }
+  .big { text-align: center; }
+  .big .lbl, .stat .lbl { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #7d8591; }
+  .big .clock { font-size: 72px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat b { display: block; font-size: 28px; font-variant-numeric: tabular-nums; }
+  .stat.best b { color: #27c46f; }
+  .stat.top b { color: #b36bff; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td { padding: 8px 4px; border-bottom: 1px solid #262b33; }
+  td:last-child { text-align: right; font-weight: 700; }
+  tr.best td { color: #27c46f; }
+  .sounds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sounds button[aria-pressed=true] { background: #1f9d57; border-color: #1f9d57; }
+  .offline { border-color: #6a5420; background: #2a2314; color: #f7dfa6; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header><span id="title">RaceTimer Live</span></header>
+  <div class="sounds" id="sounds" hidden><button type="button" id="beepBtn" aria-pressed="false"></button><button type="button" id="voiceBtn" aria-pressed="false"></button></div>
+  <div class="card offline" id="offline" hidden></div>
+  <div class="muted" id="soundHint" hidden></div>
+  <div id="view"></div>
+</main>
+<script>
+(() => {
+  const T = {
+    de: { wait: "Warte auf den Timer … WLAN verbunden lassen.", pick: "Wer bist du?", change: "Wechseln", current: "Aktuelle Runde", total: "Gesamtzeit",
+      last: "Letzte", best: "Beste", top: "Session-Best", three: "3 am Stück", place: "Platz", gap: "Abstand", leader: "Führt", lap: "Runde", laps: "Runden",
+      holeshot: "Holeshot", none: "Noch keine Runden.", gone: "Dein Name ist gerade nicht am Start.", beepOn: "🔔 Piepser an", beepOff: "🔕 Piepser aus", voiceOn: "🗣 Zeitansage an", voiceOff: "🤐 Zeitansage aus",
+      noSound: "Kein Ton? Lautstärke hoch, Stummschalter aus.", noVoice: "Keine Ansage vom Laptop – Timer dort neu starten", said: "Zuletzt", audioOff: "Ton vom Handy unterbrochen, einmal antippen", sayLap: "Runde {n}, {s}", sayBest: "Runde {n}, {s}, Bestzeit",
+      setup: "Aufstellung", staged: "Gleich geht’s los", running: "Läuft", results: "Ergebnis", practice: "Training", race: "Rennen", screen: "Tipp: automatische Bildschirmsperre ausschalten." },
+    en: { wait: "Waiting for the timer … stay on the Wi-Fi.", pick: "Who are you?", change: "Change", current: "Current lap", total: "Total time",
+      last: "Last", best: "Best", top: "Session best", three: "3 in a row", place: "Position", gap: "Gap", leader: "Leading", lap: "Lap", laps: "Laps",
+      holeshot: "Holeshot", none: "No laps yet.", gone: "Your name isn't flying right now.", beepOn: "🔔 Beep on", beepOff: "🔕 Beep off", voiceOn: "🗣 Lap times on", voiceOff: "🤐 Lap times off",
+      noSound: "No sound? Turn the volume up, silent switch off.", noVoice: "No voice from the laptop – restart the timer there", said: "Last", audioOff: "The phone paused the sound, tap once", sayLap: "Lap {n}, {s}", sayBest: "Lap {n}, {s}, best",
+      setup: "Line-up", staged: "Get ready", running: "Running", results: "Results", practice: "Practice", race: "Race", screen: "Tip: turn off your phone's auto lock." },
+  };
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} return null; };
+  let me = store("live.pilot"), state = null, got = 0, changed = 0, beepOn = false, voiceOn = false, spoke = "", html = "";
+  const L = () => T[state?.lang] || T[(navigator.language || "de").startsWith("de") ? "de" : "en"];
+  const fmt = s => {
+    if (s === null || s === undefined || !isFinite(s)) return "–";
+    if (s >= 60) { const m = Math.floor(s / 60); return m + ":" + (s - 60 * m).toFixed(2).padStart(5, "0"); }
+    return s.toFixed(2);
+  };
+
+  // Two switches: a beep per lap and the spoken lap time. Both play through Web
+  // Audio; the speech comes from the laptop as a sound file (/say). The phone's own
+  // speech output isn't used: on an iPhone it silences everything else.
+  let audio = null, speaking = null, trouble = false, asked = 0;
+  // called in the tap on a switch: that unlocks the sound
+  function wake() {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state !== "running") audio.resume();
+      const b = audio.createBufferSource();
+      b.buffer = audio.createBuffer(1, 1, 22050);
+      b.connect(audio.destination);
+      b.start();
+    } catch (e) {}
+  }
+  function beep() {
+    try {
+      const play = () => {
+        const o = audio.createOscillator(), g = audio.createGain();
+        o.frequency.value = 990;
+        g.gain.value = 0.4;
+        o.connect(g).connect(audio.destination);
+        o.start();
+        o.stop(audio.currentTime + 0.15);
+      };
+      if (audio.state === "running") play(); else audio.resume().then(play, () => {});
+    } catch (e) {}
+  }
+  // lap 0 = "Voice on"
+  async function say(n, seconds, best, delay = 0) {
+    const mine = ++asked, from = performance.now();
+    try {
+      const r = await fetch(`/say?l=${state?.lang === "en" ? "en" : "de"}&n=${n}&t=${Math.round(seconds * 100)}&b=${best ? 1 : 0}`);
+      if (!r.ok) throw new Error(r.status);
+      const data = await r.arrayBuffer();
+      const buffer = await new Promise((ok, fail) => audio.decodeAudioData(data, ok, fail));
+      if (mine !== asked || !voiceOn) return;   // a newer lap, or switched off meanwhile
+      try { speaking?.stop(); } catch (e) {}    // never fall behind the laps
+      speaking = audio.createBufferSource();
+      speaking.buffer = buffer;
+      speaking.connect(audio.destination);
+      speaking.start(audio.currentTime + Math.max(0, delay - (performance.now() - from) / 1000));
+      trouble = false;
+    } catch (e) { trouble = true; }
+    render();
+  }
+  const fill = (s, v) => s.replace(/\{(\w)\}/g, (_, k) => v[k]);
+
+  // only my own new laps, and only in training: a race is announced over the PA
+  function announce(before, after) {
+    if ((!beepOn && !voiceOn) || after.mode !== "practice" || !before || before.run !== after.run) return;
+    const a = before.pilots.find(p => p.name === me), b = after.pilots.find(p => p.name === me);
+    if (!a || !b || b.laps.length <= a.laps.length) return;
+    const n = b.laps.length, s = b.laps[n - 1];
+    const best = s === b.best && n > 1;
+    spoke = fill(L()[best ? "sayBest" : "sayLap"], { n, s: after.lang === "en" ? s.toFixed(2) : s.toFixed(2).replace(".", ",") });
+    if (beepOn) beep();
+    // the beep first, then the time
+    if (voiceOn) say(n, s, best, beepOn ? 0.25 : 0);
+  }
+
+  const stat = (label, value, cls = "") => `<div class="card stat ${cls}"><div class="lbl">${label}</div><b>${value}</b></div>`;
+
+  function render() {
+    const t = L();
+    const stale = !state || performance.now() - changed > 6000;
+    $("offline").hidden = !stale;
+    $("offline").textContent = t.wait;
+    const quiet = state?.mode === "race";   // no sound on the phone in a race
+    const on = beepOn || voiceOn;
+    $("sounds").hidden = !me || quiet;
+    for (const [id, state_, a, b] of [["beepBtn", beepOn, t.beepOn, t.beepOff], ["voiceBtn", voiceOn, t.voiceOn, t.voiceOff]]) {
+      if ($(id).textContent !== (state_ ? a : b)) $(id).textContent = state_ ? a : b;
+      $(id).setAttribute("aria-pressed", String(state_));
+    }
+    $("soundHint").hidden = !on || quiet;
+    // says what the page did last, to tell a silent phone from a missing lap
+    $("soundHint").textContent = [t.noSound, spoke && `${t.said}: ${spoke}`, beepOn && audio && audio.state !== "running" && t.audioOff,
+      voiceOn && trouble && t.noVoice].filter(Boolean).join(" · ");
+    if (!state) return;
+    document.documentElement.style.setProperty("--brand", state.brand?.color || "#b82d1e");
+    $("title").textContent = `${state.brand?.name ? state.brand.name + " " : ""}Live · ${t[state.mode]} · ${t[state.phase]}`;
+    const race = state.mode === "race";
+    const p = state.pilots.find(x => x.name === me);
+    let out;
+    if (!p) {
+      out = `<div class="card"><b>${t.pick}</b>${me ? `<div class="muted">${t.gone}</div>` : ""}<div class="pilots">${state.pilots.map(x =>
+        `<button type="button" data-name="${esc(x.name)}" style="--c:${esc(x.color)}">${esc(x.name)}<small>${esc(x.ch)}</small></button>`).join("")}</div></div>`;
+    } else {
+      const flying = state.phase === "running" && !p.finished && p.current !== null;
+      out = `<div style="display:grid;gap:12px;--c:${esc(p.color)}">
+        <div class="card who"><b>${esc(p.name)}</b><span class="ch">${esc(p.ch)}</span><button type="button" data-name="">${t.change}</button></div>
+        <div class="card big"><div class="lbl">${p.finished ? t.total : t.current}</div><div class="clock" id="clock">${p.finished ? fmt(p.total) : flying ? "" : "–"}</div>
+          <div class="muted">${race && state.laps ? `${t.lap} ${Math.min(p.laps.length + (p.finished ? 0 : 1), state.laps)} / ${state.laps}` : `${p.laps.length} ${t.laps}`}</div></div>
+        <div class="stats">${stat(t.last, fmt(p.laps.length ? p.laps[p.laps.length - 1] : null))}${stat(t.best, fmt(p.best), "best")}
+          ${race ? stat(t.place, p.place ?? "–") + stat(t.gap, p.gap === null ? "–" : p.gap === "" ? t.leader : esc(p.gap))
+            : stat(t.top, fmt(p.sessionBest), "top") + stat(t.three, fmt(p.best3), "top")}</div>
+        <div class="card">${p.laps.length || p.holeshot !== null ? `<table>${p.laps.map((x, k) => `<tr class="${x === p.best ? "best" : ""}"><td>${t.lap} ${k + 1}</td><td>${fmt(x)}</td></tr>`).reverse().join("")}${
+          p.holeshot !== null ? `<tr><td>${t.holeshot}</td><td>${fmt(p.holeshot)}</td></tr>` : ""}</table>` : `<div class="muted">${t.none}</div>`}</div>
+        <div class="muted">${t.screen}</div></div>`;
+    }
+    // only when something changed, so a tap isn't lost to a rebuild
+    if (out !== html) { html = out; $("view").innerHTML = out; }
+    tick();
+  }
+
+  // the running clock, between two answers of the timer
+  function tick() {
+    const el = $("clock"), p = state?.pilots.find(x => x.name === me);
+    if (!el || !p || p.finished || state.phase !== "running" || p.current === null) return;
+    el.textContent = fmt(p.current + Math.min(6, (performance.now() - got) / 1000));
+  }
+
+  $("view").onclick = e => {
+    const b = e.target.closest("button[data-name]");
+    if (!b) return;
+    me = b.dataset.name || null;
+    store("live.pilot", me);
+    render();
+  };
+  // a locked screen or another app can put the sound to sleep: any tap wakes it
+  addEventListener("pointerdown", () => { if (beepOn && audio && audio.state !== "running") audio.resume(); });
+  // phones only play and speak after a tap
+  function soundSwitched() {
+    // iPhone: play like music, also with the silent switch on (Safari 16.4 and later)
+    if (navigator.audioSession) navigator.audioSession.type = beepOn || voiceOn ? "playback" : "auto";
+    render();
+  }
+  $("beepBtn").onclick = () => { beepOn = !beepOn; soundSwitched(); if (beepOn) { wake(); beep(); } };
+  $("voiceBtn").onclick = () => {
+    voiceOn = !voiceOn;
+    soundSwitched();
+    if (voiceOn) { wake(); say(0, 0, false); }
+    else { try { speaking?.stop(); } catch (e) {} }
+  };
+
+  async function poll() {
+    try {
+      const r = await fetch("/state", { cache: "no-store", signal: AbortSignal.timeout?.(4000) });
+      if (r.ok) {
+        const next = await r.json();
+        if (!state || next.at !== state.at) {
+          announce(state, next);
+          state = next;
+          got = changed = performance.now();
+        }
+      }
+    } catch (e) {}
+    render();
+    setTimeout(poll, 1000);
+  }
+  setInterval(tick, 100);
+  poll();
+})();
+</script>
+</body>
+</html>

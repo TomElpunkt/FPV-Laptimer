@@ -33,6 +33,8 @@ export class HeatLog {
   }
 }
 
+// A click selects a pass; the button next to it (or X / Delete) removes it, or
+// brings a removed one back (onToggle).
 // opts: log (HeatLog), color, goT (or null), passes() → [{ t, kind: counted|nc|off, label, lapAbove }],
 // thresholds() → { enterDb, exitDb }, editable() → bool, onMove(index, t), view (kept between renders),
 // compact() → bool: a small overview under the pilot's result; a click calls onExpand()
@@ -91,11 +93,23 @@ export class HeatLogGraph {
       t: x => s + (x - left) / (right - left) * (e - s) };
   }
 
+  // the ✕ (or ↺) next to the selected pass, or null
+  button(g = this.geom()) {
+    const k = this.view.sel, p = this.o.passes()[k];
+    if (this.compact || !p || !this.o.editable() || p.t < g.s || p.t > g.e) return null;
+    const x = g.x(p.t);
+    return { k, x: x + 30 > g.right ? x - 16 : x + 16, y: g.top + 14, off: p.kind === "off" };
+  }
+
+  onButton(e) {
+    const b = this.button(), r = this.canvas.getBoundingClientRect();
+    return b && Math.hypot(e.clientX - r.left - b.x, e.clientY - r.top - b.y) <= 13 ? b : null;
+  }
+
   hit(x) {
     const g = this.geom(), ps = this.o.passes();
     let best = -1, d = 8;
     ps.forEach((p, k) => {
-      if (p.kind === "off") return;
       const dx = Math.abs(g.x(p.t) - x);
       if (dx <= d) { d = dx; best = k; }
     });
@@ -108,8 +122,12 @@ export class HeatLogGraph {
     if (e.button !== 0) return;
     if (this.compact) { e.preventDefault(); this.o.onExpand?.(); return; }
     const x = e.clientX - this.canvas.getBoundingClientRect().left;
+    const b = this.onButton(e);
+    if (b) { e.preventDefault(); this.o.onToggle(b.k); return; }
     const k = this.o.editable() ? this.hit(x) : -1;
     this.canvas.setPointerCapture(e.pointerId);
+    // a removed pass can be selected (to bring it back), not dragged
+    if (k >= 0 && this.o.passes()[k].kind === "off") { this.view.sel = k; this.draw(); e.preventDefault(); return; }
     if (k >= 0) {
       const p = this.o.passes()[k];
       this.drag = { kind: "pass", k, x0: x, t0: p.t, moved: false, pointerId: e.pointerId };
@@ -125,7 +143,8 @@ export class HeatLogGraph {
     const x = e.clientX - this.canvas.getBoundingClientRect().left;
     if (this.compact) { this.canvas.style.cursor = "zoom-in"; return; }
     if (!this.drag) {
-      this.canvas.style.cursor = this.o.editable() && this.hit(x) >= 0 ? "ew-resize" : this.view.start !== null ? "grab" : "default";
+      const k = this.o.editable() ? this.hit(x) : -1;
+      this.canvas.style.cursor = this.onButton(e) ? "pointer" : k >= 0 ? (this.o.passes()[k].kind === "off" ? "pointer" : "ew-resize") : this.view.start !== null ? "grab" : "default";
       return;
     }
     if (this.drag.pointerId !== e.pointerId) return;
@@ -173,6 +192,8 @@ export class HeatLogGraph {
     const k = this.view.sel, ps = this.o.passes();
     if (e.key === "Escape" || e.key === "0") { this.zoomAll(); e.preventDefault(); e.stopPropagation(); return; }
     if (k === null || !ps[k] || !this.o.editable()) return;
+    if (["x", "X", "Delete", "Backspace"].includes(e.key)) { e.preventDefault(); this.o.onToggle(k); return; }
+    if (ps[k].kind === "off") return;
     const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
     if (!step) return;
     e.preventDefault();
@@ -278,6 +299,13 @@ export class HeatLogGraph {
         ctx.fillStyle = "#fff";
         ctx.fillText(`${drag.t - drag.t0 >= 0 ? "+" : "−"}${Math.abs(drag.t - drag.t0).toFixed(2)}s`, x, g.top + 12);
       }
+    }
+    const b = this.button(g);
+    if (b && !drag) {
+      ctx.fillStyle = b.off ? "#2f6b46" : "#d9363e";
+      ctx.beginPath(); ctx.arc(b.x, b.y, 10, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = '700 13px "IBM Plex Sans", sans-serif';
+      ctx.fillText(b.off ? "↺" : "✕", b.x, b.y + 4.5);
     }
     ctx.restore();
   }

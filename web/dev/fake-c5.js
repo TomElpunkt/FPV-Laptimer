@@ -75,7 +75,16 @@
       });
     }
     getInfo() { return { usbVendorId: 0x303A, usbProductId: 0x1001 }; }
-    async open() { this._timer = setInterval(() => { if (channels.length) this._push(record()); }, 20); }
+    async open() {
+      // By real time, not by tick: a browser slows the timers of a covered window
+      // down to one a second, and the quads must keep flying (a real C5 does).
+      let last = performance.now();
+      this._timer = setInterval(() => {
+        const due = Math.floor((performance.now() - last) / 20);
+        last += due * 20;
+        if (channels.length) for (let k = Math.min(due, 3000); k > 0; k--) this._push(record());
+      }, 20);
+    }
     async setSignals() {}
     async close() { clearInterval(this._timer); }
   }

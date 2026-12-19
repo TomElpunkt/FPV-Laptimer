@@ -64,4 +64,13 @@ Der Timer muss über localhost laufen (ES-Module, Web Serial):
 ## Offen
 - GitHub: https://github.com/TomElpunkt/FPV-Laptimer (öffentlich seit Dez. 2026, kein Fork, Branch main). Commits als TomElpunkt mit noreply-Adresse (nur in diesem Repo konfiguriert). `gh` ist angemeldet. Windows-Test erfolgreich (06.12.2026). Vorabversionen `v1.0.0-beta.1`, `v1.0.0-beta.2` (Sicherheits-Härtung: Host-Prüfung, Pfadprüfung, Header, HTTPS-Pflicht, CSV) veröffentlicht; Windows-Server von beta.2 noch auf echtem Windows testen (Tags mit „-“ = Pre-release). Später: ggf. öffentlich stellen und Tag `v1.0.0`.
 - Direkte Download-Links in README.md und README.en.md zeigen auf eine feste Version – bei jedem neuen Release dort die Versionsnummer anpassen (Pre-releases zählen nicht als „latest“).
+- Jeder veröffentlichte Build bekommt ein eigenes neues Release (nächste Nummer, Tag pushen).
 - Altes Offline-ZIP `../FPVGate-Timer-offline.zip` ist überholt – ersetzt durch `scripts/package.sh`.
+
+## Stand (19.12.2026)
+- Bis zu 8 Piloten (`MAX_PILOTS`): 5.–8. Platz auf R2 R4 R5 R7, Farben rot, türkis, pink, weiß. Nur im Simulator geprüft – Flugtest mit 8 VTX steht aus (Nachbarkanäle auf Raceband liegen nur 37 MHz auseinander).
+- Mindestrundenzeit je Modus: `cfg.minLapS` (Rennen, 3 s) und `cfg.practiceMinLapS` (Training, 5 s), beide in den Session-Einstellungen.
+- Training: unter der Rangliste „Alle Runden“ je Pilot (`renderLiveTimes`, wie im Ergebnis) bis „Runden zurücksetzen“; ab 5 Piloten ist der Zurücksetzen-Knopf nur „↺“.
+- Liveansicht am Handy übers lokale Netz (Reiserouter GL.iNet): Kachel „Liveansicht“ (`timer/live.js`, eigener QR-Encoder `timer/qr.js`), Handy-Seite `web/live/index.html` (eine Datei; zwei Schalter „Piepser“ und „Zeitansage“, anfangs aus, nur im Training; im Rennen kein Handy-Ton, dort sagt die Anlage an). Der Timer postet jede Sekunde an `/__live` (nur localhost, Header `X-Timer-Live`, reines ASCII); `mac/server.pl` und `Start-Timer.ps1` öffnen nur solange eingeschaltet einen zweiten, nur lesenden Port (8865 / Sim 8866) mit genau `/`, `/state` und `/say` (Ansage als WAV vom Laptop: Mac `say`, Windows System.Speech, Text nur aus Zahlen). Kein `speechSynthesis` am Handy – am iPhone legt es den übrigen Ton lahm.
+- Getestet: Mac-Timer (Simulator) + iPhone mit Firefox, Piepser und Ansage gehen. Offen: Windows (`Start-Timer.ps1`, Sprachdateien über System.Speech – Test beim nächsten Meetup), echter C5, Drucken der QR-Codes.
+- Zuhause Mac, Rennen mit Windows-Laptop.

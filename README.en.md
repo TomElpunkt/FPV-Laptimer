@@ -4,7 +4,7 @@
 
 A lap timer for FPV racing that runs entirely in the browser. An ESP32-C5 with
 [C5MK firmware](https://github.com/LouisHitchcock/FPVGateC5MK) is plugged into a
-laptop over USB and measures the signal strength of up to four quads. Gate-pass
+laptop over USB and measures the signal strength of up to eight quads. Gate-pass
 detection, lap counting and the interface all run in the browser. An internet
 connection is only needed for the optional Race Manager link.
 
@@ -12,7 +12,7 @@ connection is only needed for the optional Race Manager link.
 
 ## Features
 
-- Practice (open-ended laps) and race (3-2-1-GO, holeshot, first to N laps) for 1–4 pilots
+- Practice (open-ended laps) and race (3-2-1-GO, holeshot, first to N laps) for 1–8 pilots
 - Live leaderboard with current, last and best lap and gaps, plus spoken lap times
 - Lap corrections on the results: remove a false pass or split a lap where a pass was missed
 - The last run is saved and survives a browser restart
@@ -26,9 +26,9 @@ connection is only needed for the optional Race Manager link.
 
 ## Download and start
 
-**Download directly (current version v1.0.0-beta.3):**
+**Download directly (current version v1.0.0-beta.4):**
 
-### [⬇ Windows](https://github.com/TomElpunkt/FPV-Laptimer/releases/download/v1.0.0-beta.3/RaceTimer-Windows-v1.0.0-beta.3.zip) &nbsp;·&nbsp; [⬇ macOS](https://github.com/TomElpunkt/FPV-Laptimer/releases/download/v1.0.0-beta.3/RaceTimer-macOS-v1.0.0-beta.3.zip)
+### [⬇ Windows](https://github.com/TomElpunkt/FPV-Laptimer/releases/download/v1.0.0-beta.4/RaceTimer-Windows-v1.0.0-beta.4.zip) &nbsp;·&nbsp; [⬇ macOS](https://github.com/TomElpunkt/FPV-Laptimer/releases/download/v1.0.0-beta.4/RaceTimer-macOS-v1.0.0-beta.4.zip)
 
 You only need the package for your system. You don't need the green "Code" button,
 it is only for developers. Older versions are under **[Releases](../../releases)**.
@@ -78,8 +78,25 @@ The antenna's 3D files are in [antenna/](antenna/) (STEP).
 ### Try it without hardware
 
 `Start-Simulator.bat` or `Start-Simulator.command` starts the timer with a simulated
-receiver (four virtual quads) and a simulated Race Manager at
+receiver (virtual quads) and a simulated Race Manager at
 `http://localhost:8766/timer/?sim`.
+
+## Live view on the phone
+
+Pilots see their times on their own phone, with an optional voice. Laptop and
+phones have to be on the same local network (travel router or Wi-Fi); no
+internet is needed for this.
+
+1. In the setup, switch on the **Live view (phone)** tile.
+2. Enter the Wi-Fi name and password, then let the pilots scan the two QR codes
+   (click to enlarge, with a print button).
+
+- Use **2.4 GHz Wi-Fi only**: 5 GHz disturbs the video channels.
+- If macOS or Windows asks whether to allow incoming connections: allow it (on
+  Windows for the network the router is, usually "Private").
+- Anyone on that Wi-Fi can open the page: names and times, nothing else. The
+  timer can't be operated from there.
+- Port 8865 (simulator 8866). Off = port closed.
 
 ## Race Manager
 
