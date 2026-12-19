@@ -64,7 +64,7 @@ Der Timer muss über localhost laufen (ES-Module, Web Serial):
 ## Offen
 - GitHub: https://github.com/TomElpunkt/FPV-Laptimer (öffentlich seit Dez. 2026, kein Fork, Branch main). Commits als TomElpunkt mit noreply-Adresse (nur in diesem Repo konfiguriert). `gh` ist angemeldet. Windows-Test erfolgreich (06.12.2026). Vorabversionen `v1.0.0-beta.1`, `v1.0.0-beta.2` (Sicherheits-Härtung: Host-Prüfung, Pfadprüfung, Header, HTTPS-Pflicht, CSV) veröffentlicht; Windows-Server von beta.2 noch auf echtem Windows testen (Tags mit „-“ = Pre-release). Später: ggf. öffentlich stellen und Tag `v1.0.0`.
 - Direkte Download-Links in README.md und README.en.md zeigen auf eine feste Version – bei jedem neuen Release dort die Versionsnummer anpassen (Pre-releases zählen nicht als „latest“).
-- Jeder veröffentlichte Build bekommt ein eigenes neues Release (nächste Nummer, Tag pushen).
+- Jeder veröffentlichte Build bekommt ein eigenes neues Release. Seit 19.12.2026 ohne „Beta“: v1.0.0, danach v1.0.1, v1.1.0 …
 - Altes Offline-ZIP `../FPVGate-Timer-offline.zip` ist überholt – ersetzt durch `scripts/package.sh`.
 
 ## Stand (19.12.2026)

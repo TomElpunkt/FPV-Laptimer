@@ -26,9 +26,9 @@ connection is only needed for the optional Race Manager link.
 
 ## Download and start
 
-**Download directly (current version v1.0.0-beta.4):**
+**Download directly (current version v1.0.0):**
 
-### [⬇ Windows](https://github.com/TomElpunkt/FPV-Laptimer/releases/download/v1.0.0-beta.4/RaceTimer-Windows-v1.0.0-beta.4.zip) &nbsp;·&nbsp; [⬇ macOS](https://github.com/TomElpunkt/FPV-Laptimer/releases/download/v1.0.0-beta.4/RaceTimer-macOS-v1.0.0-beta.4.zip)
+### [⬇ Windows](https://github.com/TomElpunkt/FPV-Laptimer/releases/download/v1.0.0/RaceTimer-Windows-v1.0.0.zip) &nbsp;·&nbsp; [⬇ macOS](https://github.com/TomElpunkt/FPV-Laptimer/releases/download/v1.0.0/RaceTimer-macOS-v1.0.0.zip)
 
 You only need the package for your system. You don't need the green "Code" button,
 it is only for developers. Older versions are under **[Releases](../../releases)**.
