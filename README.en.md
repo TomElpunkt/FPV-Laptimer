@@ -20,15 +20,16 @@ connection is only needed for the optional Race Manager link.
 - RSSI graph with adjustable thresholds; "Find my quad" finds the channel
 - Pilot roster you drag onto the channels, import and export as JSON
 - Link to the FPVOOE Race Manager (Timing API v1): fetch the heat, report the result
+- Optional: start ramp with LEDs (ESP32-C5) over Bluetooth: heat preview, countdown, GO and finish, reconnects by itself after a dropout
 - German and English interface
 - **Your own look:** on first start you set your community name, profile picture and
   background colour. Change it any time by clicking the picture at the top left.
 
 ## Download and start
 
-**Download directly (current version v1.0.0):**
+**Download directly (current version v1.1.0):**
 
-### [⬇ Windows](https://github.com/TomElpunkt/FPV-Laptimer/releases/download/v1.0.0/RaceTimer-Windows-v1.0.0.zip) &nbsp;·&nbsp; [⬇ macOS](https://github.com/TomElpunkt/FPV-Laptimer/releases/download/v1.0.0/RaceTimer-macOS-v1.0.0.zip)
+### [⬇ Windows](https://github.com/TomElpunkt/FPV-Laptimer/releases/download/v1.1.0/RaceTimer-Windows-v1.1.0.zip) &nbsp;·&nbsp; [⬇ macOS](https://github.com/TomElpunkt/FPV-Laptimer/releases/download/v1.1.0/RaceTimer-macOS-v1.1.0.zip)
 
 You only need the package for your system. You don't need the green "Code" button,
 it is only for developers. Older versions are under **[Releases](../../releases)**.

@@ -53,6 +53,16 @@ Piloten sehen ihre Zeiten am Handy. Laptop und Handys ins selbe 2,4-GHz-WLAN
 (Reiserouter), im Setup "Liveansicht (Handy)" einschalten, QR-Codes scannen.
 Fragt Mac oder Windows nach eingehenden Verbindungen: erlauben.
 
+Startrampe mit LEDs (optional)
+------------------------------
+Im Setup in der Kachel "Startrampe" auf "Rampe verbinden" klicken und
+"RaceTimer-Rampe" wählen. Geht unter Windows und macOS mit Chrome oder Edge.
+- Bluetooth muss am Laptop eingeschaltet sein. Nicht vorher in Windows oder
+  macOS koppeln, der Browser verbindet sich selbst.
+- Fragt macOS, ob Chrome/Edge Bluetooth verwenden darf: erlauben.
+- Bricht die Verbindung ab: Steckt die 2,4-GHz-Antenne am ESP32 der Rampe?
+Ohne Rampe läuft der Timer wie bisher.
+
 Ohne Hardware testen
 --------------------
 "Start-Simulator.bat" (Windows) bzw. "Start-Simulator.command" (Mac) startet den Timer mit einem simulierten Empfänger:
