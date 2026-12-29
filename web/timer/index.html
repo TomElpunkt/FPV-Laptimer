@@ -12,7 +12,7 @@
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <script src="brand.js"></script>
 <!-- Development: open with ?sim to use a simulated receiver (dev/fake-c5.js), no hardware needed. -->
-<script>if (/[?&]sim\b/.test(location.search)) document.write('<script src="../dev/fake-c5.js"><\/script><script src="../dev/fake-rm.js"><\/script>');</script>
+<script>if (/[?&]sim\b/.test(location.search)) document.write('<script src="../dev/fake-c5.js"><\/script><script src="../dev/fake-rm.js"><\/script><script src="../dev/fake-ramp.js"><\/script>');</script>
 <link rel="stylesheet" href="../brand.css">
 <style>
   :root {
@@ -422,6 +422,10 @@
   .restore-bar small { display: block; color: var(--warn); font-size: 13px; }
   .rm-result p { margin-bottom: 12px; }
 
+  /* start ramp tile */
+  #rampBody { display: grid; gap: 10px; margin-top: 12px; }
+  .ramp-tests { display: flex; flex-wrap: wrap; gap: 8px; }
+
   /* live view: the QR codes in the setup tile, and large to show or print */
   #liveBody { margin-top: 14px; display: grid; gap: 10px; }
   .qr-row { display: flex; gap: 14px; flex-wrap: wrap; }
@@ -537,6 +541,20 @@
             <label class="fld"><span data-i18n="rm.server"></span><input type="text" id="rmBase" spellcheck="false"></label></details>
         </div>
         <p class="rm-status" id="rmStatus"></p>
+      </div>
+      <div class="card" id="rampCard">
+        <div class="rm-head"><h2 data-i18n="ramp.title"></h2>
+          <button type="button" class="small" id="btnRamp"></button></div>
+        <p class="rm-status" id="rampStatus"></p>
+        <div id="rampBody" hidden>
+          <label class="fld"><span><span data-i18n="ramp.brightness"></span> <output id="rampBrightOut"></output></span><input type="range" id="rampBright" min="10" max="100" step="5"></label>
+          <div class="ramp-tests">
+            <button type="button" class="small" data-ramp="idle" data-i18n="ramp.tIdle"></button>
+            <button type="button" class="small" data-ramp="preview" data-i18n="ramp.tPreview"></button>
+            <button type="button" class="small" data-ramp="start">3-2-1-GO</button>
+            <button type="button" class="small" data-ramp="finish" data-i18n="ramp.tFinish"></button>
+          </div>
+        </div>
       </div>
       <div class="card" id="liveCard" hidden>
         <div class="rm-head"><h2 data-i18n="live.title"></h2>
@@ -713,6 +731,7 @@ import { t, lang, setLang, applyI18n, linkText, noUsbText, speechLang, spokenNum
 import { RaceManager, DEFAULT_BASE, buildEvidence, normalizeBase } from "./racemanager.js";
 import { HeatLog, HeatLogGraph } from "./heatlog.js";
 import { LiveView } from "./live.js";
+import { Ramp } from "./ramp.js";
 
 const $ = id => document.getElementById(id);
 const COLORS = ["#3d8bff", "#ff6b2c", "#20c47a", "#f5b800", "#ef4444", "#22d3ee", "#f472b6", "#e5e7eb"];
@@ -731,6 +750,7 @@ const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(cfg));
 
 // ---- state ------------------------------------------------------------------------
 const link = new C5Link();
+const ramp = new Ramp();            // start ramp LEDs (Web Bluetooth), optional
 // "Quit" needs the starter's little server (Start-Timer on Mac or Windows), on this computer.
 const CAN_QUIT = ["localhost", "127.0.0.1"].includes(location.hostname);
 $("btnQuit").hidden = !CAN_QUIT;
@@ -887,7 +907,7 @@ function show(id) {
   // While running, each pilot's row has its own graph: no signal card.
   $("signalCard").hidden = id !== "scrSetup";
   $("btnQuit").hidden = !CAN_QUIT || id === "scrRun";
-  if (id === "scrSetup") applyLayout();
+  if (id === "scrSetup") { applyLayout(); ramp.rest(); }
   if (id === "scrResults") requestAnimationFrame(() => logGraphs.forEach(g => g?.draw()));
   document.body.classList.toggle("tuning", cfg.customThresholds && id === "scrSetup");
   window.scrollTo(0, 0);
@@ -1350,6 +1370,7 @@ function start() {
   $("runClock").textContent = "";
   document.body.classList.add("staged");
   show("scrRun");
+  ramp.preview();
 }
 
 // Training: the pass beep on or off, right on the run screen.
@@ -1402,7 +1423,7 @@ async function startHeat() {
   renderLiveTimes();
   try { wakeLock = await navigator.wakeLock?.request("screen"); } catch (e) {}
   if (cfg.mode === "race") await countdown();
-  else say(cfg.pilots.length > 1 ? t("say.readyMulti") : t("say.ready"));
+  else { ramp.go(); say(cfg.pilots.length > 1 ? t("say.readyMulti") : t("say.ready")); }
 }
 
 async function countdown() {
@@ -1411,6 +1432,7 @@ async function countdown() {
   for (const n of ["3", "2", "1"]) {
     box.className = "";
     $("cdNum").textContent = n;
+    ramp.count(Number(n));
     beep(660, 180);
     await new Promise(r => setTimeout(r, 1000));
     if (me !== runNo) return;                    // a newer start owns the screen
@@ -1419,6 +1441,7 @@ async function countdown() {
   if (me !== runNo || !running) return;
   $("cdNum").textContent = "GO";
   box.className = "go";
+  ramp.go();
   beep(1320, 500, 0.25);
   session.go(nowChip() ?? 0);
   say(t("say.go"));
@@ -1573,6 +1596,7 @@ function stop() {
   renderResults();
   renderRmResult();
   show("scrResults");
+  ramp.finish();
   saveRun(true);
   saveLogs();
 }
@@ -2077,7 +2101,12 @@ function renderRmResult() {
 }
 
 rm.addEventListener("status", () => { if (!$("scrSetup").hidden) renderRm(); });
+let rampHeatId = null;
 rm.addEventListener("assignment", () => {
+  // a new heat ends the finish light on the start ramp
+  const heatId = rm.assignment?.assignmentId;
+  if (heatId && heatId !== rampHeatId && !running && !staged) ramp.idle();
+  if (heatId) rampHeatId = heatId;
   applyAssignment();
   if (!$("scrSetup").hidden) renderSetup();
   if (!$("scrResults").hidden) renderRmResult();
@@ -2110,13 +2139,14 @@ $("btnRmSend").onclick = () => {
 // Grab the handle on top of a tile and drop it in either column; the order is kept
 // on this computer. Double-click a handle: back to the default order.
 var LAYOUT_KEY = "fpvsbg.layout";   // var: show() may run before this block
-var TILES = { pilots: "setupPilots", rm: "rmCard", options: "setupOptions", signal: "signalCard", live: "liveCard" };
-var DEFAULT_LAYOUT = [["pilots", "signal"], ["rm", "options", "live"]];
+var TILES = { pilots: "setupPilots", rm: "rmCard", options: "setupOptions", signal: "signalCard", live: "liveCard", ramp: "rampCard" };
+var DEFAULT_LAYOUT = [["pilots", "signal"], ["rm", "options", "live", "ramp"]];
 var layout = (() => {
   try {
     const l = JSON.parse(localStorage.getItem(LAYOUT_KEY));
     // a layout saved before the live view's tile existed: it goes to the bottom right
     if (l?.length === 2 && !l.flat().includes("live")) l[1].push("live");
+    if (l?.length === 2 && !l.flat().includes("ramp")) l[1].push("ramp");   // same for the start ramp
     const all = l.flat();
     if (Array.isArray(l) && l.length === 2 && all.length === Object.keys(TILES).length && Object.keys(TILES).every(k => all.includes(k))) return l;
   } catch (e) {}
@@ -2293,6 +2323,34 @@ function liveSnapshot() {
 var live = new LiveView({ snapshot: liveSnapshot, t });
 $("liveCard").hidden = !CAN_QUIT;   // needs the starter's server, like "Quit"
 
+// ---- start ramp -----------------------------------------------------------------------------
+function renderRamp() {
+  const on = ramp.state !== "off";
+  $("btnRamp").textContent = t(on ? "ramp.disconnect" : "ramp.connect");
+  $("btnRamp").disabled = !ramp.supported;
+  const key = !ramp.supported ? "ramp.unsupported" : ramp.failed ? "ramp.failed" : "ramp." + ramp.state;
+  $("rampStatus").textContent = t(key);
+  $("rampStatus").className = "rm-status" + (ramp.failed || ramp.state === "lost" ? " error" : ramp.state === "ok" ? " ok" : "");
+  $("rampBody").hidden = ramp.state !== "ok";
+  $("rampBright").value = ramp.cfg.brightness;
+  $("rampBrightOut").textContent = ramp.cfg.brightness + " %";
+}
+ramp.onchange = state => {
+  renderRamp();
+  // the tile isn't on screen during a heat: say it at the top
+  if (state === "lost") notice("ramp.lost", true);
+  else if (noticeState?.key === "ramp.lost") notice(null);
+};
+$("btnRamp").onclick = () => ramp.state === "off" ? ramp.connect() : (ramp.idle().then(() => ramp.disconnect()));
+$("rampBright").oninput = e => { ramp.setBrightness(Number(e.target.value)); $("rampBrightOut").textContent = e.target.value + " %"; };
+for (const b of document.querySelectorAll("[data-ramp]")) b.onclick = () => {
+  const what = b.dataset.ramp;
+  if (what === "idle") ramp.idle();
+  else if (what === "preview") ramp.preview();
+  else if (what === "start") ramp.testStart();
+  else ramp.finish();
+};
+
 // ---- language -------------------------------------------------------------------------------
 // Support: a note with the way to the project's GitHub issues.
 $("lnkSupport").onclick = e => { e.preventDefault(); $("supportDlg").hidden = false; $("supportClose").focus(); };
@@ -2311,6 +2369,7 @@ function renderLanguage() {
   renderPassBeep();
   renderLiveTimes();
   live?.render();
+  renderRamp();
   if (!$("scrResults").hidden) { renderResults(); renderRmResult(); }
   if (!$("noUsb").hidden) $("noUsb").textContent = noUsbText(whyNoTransport());
 }
@@ -2359,6 +2418,8 @@ $("btnQuit").onclick = async () => {
   if (!confirm(t("quit.confirm") + (queued ? "\n\n" + t("quit.queued", { n: queued }) : ""))) return;
   $("btnQuit").disabled = true;
   try { await link.disconnect(); } catch (e) {}
+  await ramp.idle();
+  ramp.disconnect();
   let ok = false;
   try { ok = (await fetch("/__quit", { method: "POST", headers: { "X-Timer-Quit": "1" } })).ok; } catch (e) {}
   if (!ok) { $("btnQuit").disabled = false; alert(t("quit.failed")); return; }
