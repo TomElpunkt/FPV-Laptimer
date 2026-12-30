@@ -72,6 +72,10 @@ This only removes the download mark from this folder; Gatekeeper stays on.
 
 Step by step as PDF: [English](docs/RaceTimer-Guide-EN.pdf) · [Deutsch](docs/RaceTimer-Anleitung-DE.pdf)
 
+### Start ramp
+
+Optional: LED start ramp with an ESP32-C5 over Bluetooth. Sketch and guide are in the [ramp/](ramp/) folder.
+
 ### Antenna
 
 The antenna's 3D files are in [antenna/](antenna/) (STEP).

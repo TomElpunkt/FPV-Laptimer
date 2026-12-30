@@ -76,6 +76,6 @@ Der Timer muss über localhost laufen (ES-Module, Web Serial):
 - Zuhause Mac, Rennen mit Windows-Laptop.
 
 ## Startrampe (20.12.2026)
-- LED-Rampe mit eigenem ESP32-C5, Verbindung per Web Bluetooth (`web/timer/ramp.js`, Kachel „Startrampe“); Sketch liegt außerhalb des Repos in `../../Tinywhoop Start/rampe/RaceTimerRampe/`. C5 in der Antenne unverändert, kein zweiter ESP32, kein WLAN. Das Rampen-Board ist ein Seeed XIAO ESP32-C5; die beiliegende 2,4-GHz-Antenne muss am UFL-Anschluss stecken, ohne sie bricht die Bluetooth-Verbindung ab.
+- LED-Rampe mit eigenem ESP32-C5, Verbindung per Web Bluetooth (`web/timer/ramp.js`, Kachel „Startrampe“); Sketch: Arbeitsstand außerhalb des Repos in `../../Tinywhoop Start/rampe/RaceTimerRampe/`, die veröffentlichte Fassung liegt in `ramp/` (mit `ramp/README.md`), Änderungen dort nachziehen. C5 in der Antenne unverändert, kein zweiter ESP32, kein WLAN. Das Rampen-Board ist ein Seeed XIAO ESP32-C5; die beiliegende 2,4-GHz-Antenne muss am UFL-Anschluss stecken, ohne sie bricht die Bluetooth-Verbindung ab.
 - Befehle: idle (Setup, Violett), preview (alle Pads gelb, bewusst keine Pilotenfarben), count 3/2/1, go (auch beim Trainingsstart), finish (weiß blinkt 5 s im 200-ms-Takt, dann Idle; `FINISH_MS` in ramp.js muss zum Sketch passen). Der Timer wartet nie auf die Rampe; nach Verbindungsverlust verbindet er sich selbst neu, nach Neuladen der Seite ist ein Klick nötig.
 - Simulator: `web/dev/fake-ramp.js` (`window.__rampDrop()`). Offen: Test mit echter Hardware.

@@ -67,6 +67,10 @@ Das entfernt nur die Download-Markierung dieses Ordners, der Schutz von macOS bl
 
 Schritt für Schritt als PDF: [Deutsch](docs/RaceTimer-Anleitung-DE.pdf) · [English](docs/RaceTimer-Guide-EN.pdf)
 
+### Startrampe
+
+Optional: LED-Startrampe mit ESP32-C5 per Bluetooth. Sketch und Anleitung liegen im Ordner [ramp/](ramp/).
+
 ### Antenne
 
 Die 3D-Dateien der Antenne liegen im Ordner [antenna/](antenna/) (STEP).
