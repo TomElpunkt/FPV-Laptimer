@@ -49,6 +49,10 @@ Kurze Schreibzugriffe auf eine Characteristic:
 
 Die Finish-Dauer im Sketch muss zu `FINISH_MS` in `web/timer/ramp.js` passen.
 
+## Community-Variante mit WLAN
+
+Ungetestet, von LouisHitchcock: Sketch mit optionaler WLAN-HTTP-API und FPVGate-Webhooks in [community-wifi/](community-wifi/README.md).
+
 ## English
 
 LED controller for a start ramp with four pads. RaceTimer connects over Web Bluetooth and sends
@@ -61,3 +65,4 @@ preview, countdown, GO and finish.
   Adafruit NeoPixel (1.16.0), board "ESP32C5 Dev Module", default settings.
   Unplug the RaceTimer receiver first: it is an ESP32-C5 too, and its firmware would be overwritten.
 - **Use:** power the ramp, wait for the purple light, click "Connect ramp" and pick "RaceTimer-Rampe".
+- **Community variant with Wi-Fi:** untested, provided by LouisHitchcock, see [community-wifi/](community-wifi/README.md).
